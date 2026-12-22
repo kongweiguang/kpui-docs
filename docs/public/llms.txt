@@ -1,0 +1,15 @@
+# KPUI — LLM & AI Coding Agent Reference (/llms.txt)
+
+KPUI is an ultra-high-performance, ultra-compact (<= 2.5 MB Windows GPU binary), Agent-First native UI framework in Rust.
+
+## 10 Iron Rules for Authoring KPUI Applications
+1. Monomorphic Emission: UI render functions take `(&ReadCtx, &mut SlotWriter)` with ZERO `'a` lifetimes and ZERO nested generic return types.
+2. Pure-Integer 32-Byte Slots: `Slot` holds only `NodeKey(8B)`, `StyleId(4B)`, `payload(4B)`, `first_child(4B)`, `next_sibling(4B)`, `binding(4B)`, `kind(2B)`, `flags(2B)`.
+3. Four Distinct 64-bit Identities: `ScopeId` (mounted component), `NodeKey` (stable sibling key), `NodeId` (storage slot), `RowKey` (persistent domain entity key, never transient array index).
+4. Zero Per-Row Closures: Bind events with 16-byte `ActionBinding` via registered `Route<P>` handles, never `Box<dyn Fn>` inside row loops.
+5. Phase-Guarded State: Mutate state exclusively inside `reduce(&mut Store, Msg, &mut Tx)`. `Emit` and `Layout` are strictly read-only.
+6. Unified Typography: Layout, painting, hit-testing, IME candidate positioning, and `KUI004` clipping lints share one immutable `ParagraphLayout` (`advance_bounds` for flow, `ink_bounds` for damage).
+7. Open-Closed Extensibility: Extend via `ComponentDriver`, `LayoutAlgorithm`, `CanvasPainter`, `RenderPass`, `ExternalSurface`, `TextBackend`, `PlatformHost`, and `SpecChunk` plugins—never modify kernel internals.
+8. Seam Evolution: Cross-seam config/option types use private fields + `with_*` builders + plain/`is_*`/`has_*` getters; growing enums/tokens carry `#[non_exhaustive]`.
+9. Zero Dependency Bloat: Core never links `wgpu`, `naga`, `winit`, `tokio`, `serde`, `taffy`, `stylo`, or `icu_*` dictionaries.
+10. Headless Self-Verification: Verify every feature in `kpui_test::TestHost` with `assert_lints()` (`KUI001`–`KUI014`), `assert_incremental_matches_full()` (`KUI015`), and `Budget` gates.

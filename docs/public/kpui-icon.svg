@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" aria-label="KPUI logo">
+  <defs>
+    <linearGradient id="kp-grad" x1="12" y1="12" x2="116" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818CF8"/>
+      <stop offset="55%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="10" width="108" height="108" rx="26" fill="#0F131D" stroke="url(#kp-grad)" stroke-width="5"/>
+  <rect x="28" y="28" width="32" height="72" rx="8" fill="url(#kp-grad)"/>
+  <path d="M68 60L96 30H100V44L78 66L100 86V100H96L68 70V60Z" fill="#E0E7FF"/>
+  <circle cx="94" cy="64" r="6" fill="#38BDF8"/>
+</svg>
