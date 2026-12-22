@@ -1,0 +1,104 @@
+# @author kongweiguang
+
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  KPUI_COMPAT_REF: ${{ vars.KPUI_COMPAT_REF || 'e9bf974ec1bb4f4f8c3bc0800017fe5c9862e307' }}
+
+jobs:
+  verify-docs:
+    name: Build VitePress & Verify Markdown Contracts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out kpui-docs
+        uses: actions/checkout@v4
+        with:
+          path: kpui-docs
+          fetch-depth: 0
+
+      - name: Check out sibling kongweiguang/kpui at pinned compatible revision
+        uses: actions/checkout@v4
+        with:
+          repository: kongweiguang/kpui
+          ref: ${{ env.KPUI_COMPAT_REF }}
+          path: kpui
+
+      - name: Set up pnpm (from package.json packageManager)
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: kpui-docs/package.json
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: kpui-docs/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: kpui-docs
+        run: pnpm install --frozen-lockfile
+
+      - name: Build VitePress site (zero dead links)
+        working-directory: kpui-docs
+        run: pnpm docs:build
+
+      - name: Verify all 32 exported bilingual route HTML files, homepages, and llms.txt
+        working-directory: kpui-docs
+        run: |
+          set -eu
+          DIST="docs/.vitepress/dist"
+          test -s "$DIST/llms.txt"
+          test -s "$DIST/index.html"
+          test -s "$DIST/en/index.html"
+          ROUTES="
+            guide/what-is-kpui
+            guide/quickstart
+            guide/mental-model
+            guide/ai-skill
+            core/slot-and-state
+            core/layout-and-virtualization
+            core/text-and-ime
+            core/scene-and-rendering
+            extensions/overview
+            extensions/headless-base-and-kit
+            extensions/custom-canvas-and-shaders
+            extensions/plugin-sandbox
+            reference/testing-and-linter
+            reference/binary-size-and-perf
+            reference/crates-and-features
+            reference/changelog
+          "
+          COUNT=0
+          for route in $ROUTES; do
+            test -s "$DIST/$route.html"
+            test -s "$DIST/en/$route.html"
+            COUNT=$((COUNT + 2))
+          done
+          test "$COUNT" -eq 32
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: kpui
+
+      - name: Build kpui portable facade for doctest compilation
+        working-directory: kpui
+        run: cargo build -p kpui --no-default-features --features cpu,text-portable,kit,dock,data,canvas,ext,diagnostics,inspect --locked
+
+      - name: Verify Markdown contracts and compile unmarked Rust snippets with kpui_bench
+        working-directory: kpui
+        run: cargo run -p kpui_bench -- --verify-markdown ../kpui-docs/docs

@@ -26,10 +26,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up pnpm
+      - name: Set up pnpm (from package.json packageManager)
         uses: pnpm/action-setup@v4
-        with:
-          version: 10
 
       - name: Set up Node.js
         uses: actions/setup-node@v4

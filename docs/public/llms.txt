@@ -1,15 +1,114 @@
 # KPUI — LLM & AI Coding Agent Reference (/llms.txt)
+version: 0.1.0-contract-v3
+kpui_docs_version: 0.1.0
+compatible_kpui_rev: e9bf974ec1bb4f4f8c3bc0800017fe5c9862e307
+package_inventory: 27 (24 libraries + 2 tools + 1 example)
+active_milestone_baseline: Wave-0 Contract Freeze
+repository: https://github.com/kongweiguang/kpui
+docs_site: https://kongweiguang.github.io/kpui-docs/
+workbench_repo: https://github.com/kongweiguang/kode
+license: Apache-2.0
+rust_edition: "2024"
+msrv: "1.95"
 
-KPUI is an ultra-high-performance, ultra-compact (<= 2.5 MB Windows GPU binary), Agent-First native UI framework in Rust.
+KPUI is an ultra-high-performance, ultra-compact (<= 2.5 MB stripped Windows GPU binary, <= 3.00 MiB / 3,145,728 B total 10k-node framework heap), Agent-First native UI framework in Rust.
 
-## 10 Iron Rules for Authoring KPUI Applications
-1. Monomorphic Emission: UI render functions take `(&ReadCtx, &mut SlotWriter)` with ZERO `'a` lifetimes and ZERO nested generic return types.
-2. Pure-Integer 32-Byte Slots: `Slot` holds only `NodeKey(8B)`, `StyleId(4B)`, `payload(4B)`, `first_child(4B)`, `next_sibling(4B)`, `binding(4B)`, `kind(2B)`, `flags(2B)`.
-3. Four Distinct 64-bit Identities: `ScopeId` (mounted component), `NodeKey` (stable sibling key), `NodeId` (storage slot), `RowKey` (persistent domain entity key, never transient array index).
-4. Zero Per-Row Closures: Bind events with 16-byte `ActionBinding` via registered `Route<P>` handles, never `Box<dyn Fn>` inside row loops.
-5. Phase-Guarded State: Mutate state exclusively inside `reduce(&mut Store, Msg, &mut Tx)`. `Emit` and `Layout` are strictly read-only.
-6. Unified Typography: Layout, painting, hit-testing, IME candidate positioning, and `KUI004` clipping lints share one immutable `ParagraphLayout` (`advance_bounds` for flow, `ink_bounds` for damage).
-7. Open-Closed Extensibility: Extend via `ComponentDriver`, `LayoutAlgorithm`, `CanvasPainter`, `RenderPass`, `ExternalSurface`, `TextBackend`, `PlatformHost`, and `SpecChunk` plugins—never modify kernel internals.
-8. Seam Evolution: Cross-seam config/option types use private fields + `with_*` builders + plain/`is_*`/`has_*` getters; growing enums/tokens carry `#[non_exhaustive]`.
-9. Zero Dependency Bloat: Core never links `wgpu`, `naga`, `winit`, `tokio`, `serde`, `taffy`, `stylo`, or `icu_*` dictionaries.
-10. Headless Self-Verification: Verify every feature in `kpui_test::TestHost` with `assert_lints()` (`KUI001`–`KUI014`), `assert_incremental_matches_full()` (`KUI015`), and `Budget` gates.
+## 1. Implementation Status Separation (Read First)
+- Active Milestone Baseline (`Wave-0 Contract Freeze`, `publish = false`, consume via `git = "https://github.com/kongweiguang/kpui", rev = "e9bf974ec1bb4f4f8c3bc0800017fe5c9862e307"` or sibling `path`):
+  - Core ABI records, generational handles, checked constructors, Seam Builder configs, `StoreState` checkpoint/rollback contract, Tier-1 `kpui_style::StyleTable`, `kpui_scene::FramePlan`, damage merger, surface hysteresis, non-`Clone` linear `ResourceLease`, full `SpecChunk` v1 wire records (`40B SpecChunkHeader` + `32B SpecNodeRecordV1` + `16B SpecActionRecordV1`), diagnostic codes `KUI001–KUI025`, and workspace lints.
+  - Run the Wave-0 two-slot stripped PE baseline example via `cargo run -p hello_counter` (~109.6 KB `dist-size` stripped PE baseline, distinct from the `WP-15` `stress_10k_240hz` full runtime benchmark workload).
+- Planned `M1–M5` / `M6` Engine Implementation Targets:
+  - `M1`: `SlotPagePool`, `ScopePayloadBank`, `SlotWriter`, parent-local reconciliation (`ReconcileKey { scope, parent, key }`), transactional `Registry::domain` (`StoreState` checkpoint/rollback & `(DomainId, TopicId)` tracking), typed `ComponentDriver` (`on_props_changed`, `paint_scene`, `ime_cursor_area`).
+  - `M2`: 5-pass piecewise-linear breakpoint water-filling layout (`[min=40, max=10, free] -> [45, 10, 45]`), cumulative `f64` `ScaleFactor::snap_partition_edges` (`floor(v + 0.5)`), `Arc<ParagraphLayout>` (`ParagraphLayout::build_checked`, `Q6` `1/64 px` raster size) across `DirectWrite` & `PinnedPortable`, Win32 + DirectComposition `WS_EX_NOREDIRECTIONBITMAP` host, D3D11 AOT `.cso` pipelines, `WP-29a` scalar reference rasterizer (`kernel_scalar`) preceding `WP-07b` headless `TestHost` & 3 `KUI015` Equivalence Oracles.
+  - `M3`: `TextSession` CJK IME (`ime_session_id` + `CPS_CANCEL`), inline-directory `128..=256` B+Tree `VirtualIndex` (`64,544 B / ~63.0 KiB` complete initial 1M-row B+Tree, `240`-page override pool `255,360 B < 256 KiB`, balanced `257 -> [129, 128]` tail leaves, post-removal `RowChange::Move`), `kpui_base`, `kpui_kit` JSONC themes, generic `kpui_dock` / `kpui_data` / `kpui_canvas`, Windows UIA bridge.
+  - `M5`: `WP-29b` `64x64` L1-tile SIMD CPU backend (`kernel_simd` + Windows DIB), D3D11 WARP occlusion fast-path, `kpui_inspect` + 7-tool `kpui_mcp` sidecar, `WP-15` `stress_10k_240hz` full runtime benchmark gate.
+  - `M4` (downstream repository `kongweiguang/kode`, after `M5` framework & docs acceptance): `kode` editor workbench consuming KPUI solely via public seams.
+  - `M6`: `SpecChunk` v1 out-of-process / Wasm plugin runtime and macOS / Wayland hosts.
+
+## 2. Complete Bilingual Documentation Route Manifest (16 Routes x 2 Locales = 32 Pages)
+- Guide:
+  1. `/guide/what-is-kpui` | `/en/guide/what-is-kpui` — Architecture, philosophy, and milestone status
+  2. `/guide/quickstart` | `/en/guide/quickstart` — Pinned Git `rev` / `path` dependencies, `cargo run -p hello_counter`, zero-unwrap baseline & target snippets
+  3. `/guide/mental-model` | `/en/guide/mental-model` — `NodeId != Slot`, `ReconcileKey`, `ScopePayloadBank`, `Idle` + 7 active phases, `DirtyFlags` lattice
+  4. `/guide/ai-skill` | `/en/guide/ai-skill` — AI Coding Agent rules, anti-pattern guardrails, and headless verification loop
+- Core Engine:
+  5. `/core/slot-and-state` | `/en/core/slot-and-state` — 32B `Slot`, `StoreState` checkpoint/rollback, `ActionBinding { route: RouteId, payload: u64 }`, `u32::MAX` retirement, `PhaseGuard`
+  6. `/core/layout-and-virtualization` | `/en/core/layout-and-virtualization` — Piecewise-linear water-filling solver, `ScaleFactor::snap_partition_edges`, inline-directory B+Tree `VirtualIndex` (`64,544 B`)
+  7. `/core/text-and-ime` | `/en/core/text-and-ime` — `Arc<ParagraphLayout>` SSOT (`ParagraphLayout::build_checked`, `ParagraphMetrics` derived summary), `Q6` `GlyphCacheId`, `TextSession` IME
+  8. `/core/scene-and-rendering` | `/en/core/scene-and-rendering` — `kpui_scene::FramePlan`, logical `RetainedGlyph` + immediate per-page atlas pinning (`ResourceLease`), `RenderOp` barriers, `FLIP_SEQUENTIAL`
+- Extensibility & Patterns:
+  9. `/extensions/overview` | `/en/extensions/overview` — SOLID Open-Closed Principle and frozen signatures of the 8 Open Extension Families
+  10. `/extensions/headless-base-and-kit` | `/en/extensions/headless-base-and-kit` — Tier-1 `kpui_style` vs headless `kpui_base` (`32+32` `KeyContextFlags`) vs `kpui_kit` & 3 zero-feature families
+  11. `/extensions/custom-canvas-and-shaders` | `/en/extensions/custom-canvas-and-shaders` — `CanvasPainter` (`CanvasError`), AOT `.cso` `RenderPass`, `ExternalSurface` (`SurfaceError`), non-`Clone` `ResourceLease`
+  12. `/extensions/plugin-sandbox` | `/en/extensions/plugin-sandbox` — `40B SpecChunkHeader` + `32B SpecNodeRecordV1` + `16B SpecActionRecordV1` + UTF-8 pool, host `validate_spec_chunk`, `PluginTransport`
+- Testing & Reference:
+  13. `/reference/testing-and-linter` | `/en/reference/testing-and-linter` — `TestHost`, `KUI001–KUI025` causal schema, and the 3 `KUI015` Equivalence Oracles (`WP-29a` before `WP-07b`)
+  14. `/reference/binary-size-and-perf` | `/en/reference/binary-size-and-perf` — `<= 2.5 MB` PE budget, `1.50 MiB + 768 KiB + 768 KiB = 3.00 MiB` 10k-node heap breakdown, `kpui_bench` CLI flags
+  15. `/reference/crates-and-features` | `/en/reference/crates-and-features` — All 27 workspace packages (24 library crates + 2 CLI tools + 1 example) and 12 feature flags
+  16. `/reference/changelog` | `/en/reference/changelog` — SemVer `0.minor.patch` compatibility policy and pinned revision notes
+
+## 3. Workspace Package Inventory (27 Packages = 24 Library Crates + 2 CLI Tools + 1 Example)
+- Tier-0 Primitives (1): `kpui_types` (`ScopeId`, `NodeId`, `NodeKey`, `RowKey(NonZeroU64)`, `RouteId`, `StyleId`, `DirtyFlags`, `GlyphCacheId`, `ScaleFactor`)
+- Tier-1 Shared Contracts (6): `kpui_style` (`StyleTable`, `Palette`, `ColorVal`, variants), `kpui_kernel` (`Slot`, `StoreState`, `ComponentDriver`), `kpui_text` (`TextBackend`, `ParagraphLayout`), `kpui_platform` (`PlatformHost`, `PlatformPopupHost`), `kpui_diagnostics` (`DiagCode`), `kpui_ext` (`SpecChunkHeader`, `SpecNodeRecordV1`, `SpecActionRecordV1`, `validate_spec_chunk`, `PluginTransport`)
+- Tier-2 Engine & Abstract Seams (5): `kpui_layout` (`LayoutAlgorithm`, `VirtualIndex`), `kpui_scene` (`SceneStore`, `RenderOp`, `BoundsTree`, `DamageRect`, `FramePlan`), `kpui_render` (`RenderBackend`, `GpuResourceLedger`, non-`Clone` `ResourceLease`, `CanvasPainter`, `RenderPass`, `ExternalSurface`), `kpui_shader_build`, `kpui_base`
+- Tier-3 Native Backends & Theme Kit (6): `kpui_platform_windows`, `kpui_hal_d3d11`, `kpui_renderer_cpu` (`WP-29a` `kernel_scalar` + `WP-29b` `kernel_simd`), `kpui_text_windows`, `kpui_text_portable`, `kpui_kit`
+- Tier-4 Zero-Feature Generic Widget Families (3): `kpui_dock`, `kpui_data`, `kpui_canvas` (MUST NOT declare internal Cargo `[features]`)
+- Tier-5 Facade, Inspection & Testing (3): `kpui`, `kpui_inspect`, `kpui_test`
+- External Standalone CLI Tools (2, never linked into runtime): `kpui_bench`, `kpui_mcp`
+- Workspace Example Package (1): `hello_counter` (`WP-15` adds `stress_10k_240hz`)
+- `kpui` Facade Cargo Features (12): `desktop`, `gpu`, `cpu`, `text-native`, `text-portable`, `kit`, `dock`, `data`, `canvas`, `ext`, `diagnostics`, `inspect` (`default = ["desktop", "gpu", "text-native", "kit"]`).
+
+## 4. The 8 Canonical Open Extension Families (Frozen OCP Signatures)
+1. `LayoutAlgorithm: Debug + Send + Sync + 'static` (`kpui_layout`: `measure(&self, &mut MeasureCtx, Constraints) -> Result<MeasuredSize, LayoutError>`, `arrange(&self, &mut ArrangeCtx, Size<Px>) -> Result<(), LayoutError>` via `ArrangeCtx::place_child(&mut self, child, rect: Rect<Px>)`; paired with `RowSource` / post-removal `RowChange`)
+2. `ComponentDriver: 'static` (`kpui_kernel`: `type Props: PartialEq + 'static; type State: StoreState; type Msg: 'static;` with lifecycle `mount`, `on_props_changed`, `update`, `emit`, `paint_scene`, `ime_cursor_area`, `unmount`)
+3. `CanvasPainter: Debug + Send + Sync + 'static` (`kpui_render`: `paint(&self, &mut CanvasCtx) -> Result<(), CanvasError>` + `paint_bounds(&self) -> Rect<Px>`)
+4. `RenderPass: Debug + Send + Sync + 'static` (`kpui_render`: `requirements() -> PassRequirements`, `prepare(&mut self, &mut PrepareCtx) -> Result<(), RenderError>`, `encode(&self, &mut PassEncoder) -> Result<(), RenderError>`, `on_device_lost(&mut self)`)
+5. `ExternalSurface: Debug + Send + Sync + 'static` (`kpui_render`: `acquire(&mut self, &mut ImportCtx) -> Result<SurfaceLease, SurfaceError>`, `content_version(&self) -> Revision`, `is_opaque(&self) -> bool`)
+6. `TextBackend: Debug + Send + Sync + 'static` (`kpui_text`: `profile(&self) -> TextProfile`, `supports_background_shaping(&self) -> bool`, `layout_paragraph(&self, &ParagraphRequest) -> Result<Arc<ParagraphLayout>, TextError>` constructed via `ParagraphLayout::build_checked`, `rasterize(&self, &GlyphRasterRequest) -> Result<GlyphBitmap, TextError>` at `Q6` `1/64 px`)
+7. `PlatformHost` & `PlatformPopupHost` (`kpui_platform`: `placement_mode`, `available_screen_room`, `show_popup`, `update_popup`, `hide_popup`; paired with `kpui_render::RenderBackend` consuming `kpui_scene::FramePlan`)
+8. `PluginTransport: Debug` (`kpui_ext`: `send` / `try_receive` / `shutdown` byte transport paired with non-bypassable host-owned `validate_spec_chunk` enforcing exact wire length `40 + node_count * 32 + action_count * 16 + string_bytes == frame.len()`)
+
+## 5. Ten Iron Rules for Authoring KPUI Code
+1. Monomorphic, Lifetime-Free Emission: UI emitters use `fn(&ReadCtx, &mut SlotWriter)` with ZERO `'a` lifetimes and ZERO nested generic return types.
+2. Pure-Integer 32-Byte Slots: `Slot` contains only integer/ID fields; dynamic strings live in `ScopePayloadBank` and `ChunkDiff` compares slots, payload bytes, bindings, and resource revisions.
+3. Parent-Local Persistent Identity: Reconcile live `NodeId` via `ReconcileKey { scope, parent, key }`. Derive list row keys from `RowKey(NonZeroU64)` via `NodeKey::from_row(row)`, never viewport indices. Slots retire permanently at generation `u32::MAX`.
+4. Zero Per-Row Closures: Bind actions using 16-byte `ActionBinding { route: RouteId, payload: u64 }` via generational `Route<P>` handles (`ActionPayload::encode` / checked `decode`).
+5. Phase-Guarded Transactions & `StoreState` Rollback: Execution flows through `Idle` + 7 active phases (`Dispatch -> Reduce -> Commit -> Emit -> Layout -> PaintAndSemantics -> Effects`). Domain stores and `ComponentDriver::State` satisfy `StoreState` checkpoint/rollback; topics record `(DomainId, TopicId)` and undeclared mutations invalidate all subscribers of that domain.
+6. Typography SSOT: `Arc<ParagraphLayout>` (constructed via `ParagraphLayout::build_checked`, multi-span `TextSpanStyle`, `advance_bounds` vs `ink_bounds`, bidi caret affinity maps, `Q6` `1/64 px` `GlyphCacheId`) is the single source of truth; `ParagraphMetrics` is its derived summary. `TextSession` preserves replaced selections on IME `Cancel` and tracks `ime_session_id` + `CPS_CANCEL`.
+7. Rendering & Residency Correctness: `kpui_scene` owns logical `FramePlan` and `RetainedGlyph` (`GlyphCacheId`); `prepare()` pins each resolved atlas page immediately via non-`Clone` linear `ResourceLease`s validated against ledger ID, resource ID, `DeviceGeneration`, and liveness. Respect `RenderOp` barriers and isolated group-opacity layers.
+8. Seam Evolution & Zero Panic: Cross-seam options/snapshots use private fields + `with_*` builders + plain/`is_*`/`has_*` getters; growing enums/records carry `#[non_exhaustive]`; `#![deny(unsafe_code)]` by default; `<= 500` lines per `.rs` file; no `mod.rs`.
+9. Dependency & Memory Budget: Core never links `wgpu`, `naga`, `winit`, `tokio`, `serde`, `anyhow`, `taffy`, `stylo`, or `icu_*`. Windows GPU stripped binary `<= 2.5 MB`; 10k-node total framework heap `<= 3,145,728 B (3.00 MiB)` = `1,572,864 B (1.50 MiB)` structural heap + `786,432 B (768 KiB)` default text cache (resident + `Arc`-pinned) + `786,432 B (768 KiB)` transient/page headroom; 1M-row initial B+Tree `64,544 B (~63.0 KiB)` + `240`-page override pool `255,360 B < 256 KiB`.
+10. Causal Diagnostics & 3 Equivalence Oracles: Validate in `TestHost` against `KUI001–KUI025` and all three `KUI015` Equivalence Oracles (1. Logical Reconstruction via `StoreState` without replaying effects, 2. Derived-State Recomputation, 3. Scalar Reference Rendering Equivalence via `WP-29a` `kernel_scalar` built ahead of `WP-07b`).
+
+## 6. Diagnostic Code Taxonomy (`KUI001–KUI025`)
+- `KUI001` (Error): Duplicate sibling `NodeKey` under the same `(ScopeId, parent NodeId)` (transactionally rejected)
+- `KUI002` (Error): Non-finite (`NaN`/`Inf`), overflowed, or negative geometry / transform
+- `KUI003` (Warning): Unintended non-scroll container child overflow (`> 0.5 px`)
+- `KUI004` (Warning): Unexpected text advance/ink clipping without `Ellipsis` or intentional scroll
+- `KUI005` (Error): Interactive control has `<= 0` effective hit area after ancestor clipping/occlusion
+- `KUI006` (Warning): Ambiguous overlapping sibling interactive hitboxes (`O(N log N + K)` sweep-line)
+- `KUI007` (Warning): Interactive hit target smaller than policy minimum (`20x20 px` default after `hit_slop`)
+- `KUI008` (Error): Interactive/focusable node missing accessible name or semantic role
+- `KUI009` (Error): Enabled focusable control unreachable via keyboard focus navigation
+- `KUI010` (Error): Access or dispatch targeting an expired generational handle (`ScopeId`, `NodeId`, `RouteId`)
+- `KUI011` (Error): Layout dependency cycle or non-converging constraint feedback
+- `KUI012` (Error): Idle wakeup leak or immediate-effect loop exceeding 4 rounds
+- `KUI013` (PerfWarning): Oversized scope invalidation (`> 512` slots or `> 50%` window scopes on local interaction)
+- `KUI014` (PerfWarning): Virtual collection probing/measuring beyond `3x (visible + overscan)` rows
+- `KUI015` (Error): Incremental runtime diverges from any of the 3 Equivalence Oracles
+- `KUI016` (Error): Unbalanced `SlotWriter` `begin`/`end` stack or rejected candidate chunk
+- `KUI017` (Error): Slot, `ScopePayloadBank`, tree depth, or arena capacity exhausted
+- `KUI018` (Error): Illegal `PhaseGuard` phase transition or prohibited callback re-entry
+- `KUI019` (Error): Missing dependency declaration or inconsistent store/resource revision
+- `KUI020` (Error): Invalid GPU/atlas resource residency or non-`Clone` `ResourceLease` submission lifetime violation
+- `KUI021` (Error): `RenderOp` ordering or compositing barrier contract violation
+- `KUI022` (Error): Invalid UTF-8/UTF-16 text range or stale `ime_session_id` IME operation
+- `KUI023` (Error): Invalid `VirtualIndex` / post-removal `RowChange` delta sequence or non-contiguous revision
+- `KUI024` (Error): `SpecChunk` v1 wire protocol violation (`40 + node_count * 32 + action_count * 16 + string_bytes != frame.len()`, tree depth `> 16`, nodes `> 4096`, non-tree DAG, or `CapabilityPolicy` rejection)
+- `KUI025` (Error): Platform host or rendering backend capability / device-recovery failure
+
+## 7. Agent Guardrails & Boundary Invariants (Hard Bans)
+- BANNED in library and example Rust code: `.unwrap()`, `.expect()`, `todo!()`, `unimplemented!()`, `dbg!()`, `println!()` inside library crates.
+- Plugin validation is strictly host-owned and non-bypassable (`validate_spec_chunk`); never invent a user-implementable validator trait — the sole open plugin seam is `PluginTransport`.
+- Widget family crates inside `kpui` are strictly the three generic zero-feature libraries (`kpui_dock`, `kpui_data`, `kpui_canvas`); code-editor, piece-table buffer, and PTY terminal crates belong exclusively to the separate `kode` repository (`https://github.com/kongweiguang/kode`).
+- Workspace demo binaries are standalone Cargo member packages invoked via `-p` (`cargo run -p hello_counter`), never Cargo's single-file example target flag.

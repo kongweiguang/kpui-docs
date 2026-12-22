@@ -71,7 +71,7 @@ export default defineConfig({
           { text: '入门指南', link: '/guide/quickstart' },
           { text: '核心构件', link: '/core/slot-and-state' },
           { text: '开闭扩展', link: '/extensions/overview' },
-          { text: '测试与工程', link: '/reference/testing-and-linter' },
+          { text: '测试与生产', link: '/reference/testing-and-linter' },
           { text: 'Kode 工作台', link: kodeRepo },
           { text: 'GitHub', link: kpuiRepo },
         ],
@@ -81,6 +81,7 @@ export default defineConfig({
             items: [
               { text: '架构总览与设计哲学', link: '/guide/what-is-kpui' },
               { text: '快速开始', link: '/guide/quickstart' },
+              { text: '心智模型：身份对账与相位机', link: '/guide/mental-model' },
               { text: 'AI Agent 编程指南', link: '/guide/ai-skill' },
             ],
           },
@@ -96,14 +97,18 @@ export default defineConfig({
           {
             text: '开闭扩展与设计模式',
             items: [
-              { text: '八大开放扩展契约与 SOLID 规范', link: '/extensions/overview' },
+              { text: '八大开放扩展家族与 SOLID 规范', link: '/extensions/overview' },
+              { text: '样式层、无样式底座与主题套件', link: '/extensions/headless-base-and-kit' },
+              { text: '矢量画布、AOT 着色器与外部图层', link: '/extensions/custom-canvas-and-shaders' },
+              { text: 'SpecChunk v1 插件沙箱与宿主校验', link: '/extensions/plugin-sandbox' },
             ],
           },
           {
             text: '测试与生产参考',
             items: [
               { text: '确定性 TestHost 与因果几何 Linter', link: '/reference/testing-and-linter' },
-              { text: '模块矩阵、Feature 与体积预算', link: '/reference/crates-and-features' },
+              { text: '体积预算、堆账本与压测门禁', link: '/reference/binary-size-and-perf' },
+              { text: '模块矩阵、Feature 与版本演进', link: '/reference/crates-and-features' },
               { text: '变更日志与版本规范', link: '/reference/changelog' },
             ],
           },
@@ -137,6 +142,7 @@ export default defineConfig({
             items: [
               { text: 'Architecture & Philosophy', link: '/en/guide/what-is-kpui' },
               { text: 'Quickstart', link: '/en/guide/quickstart' },
+              { text: 'Mental Model: Identity & Phases', link: '/en/guide/mental-model' },
               { text: 'AI Agent Authoring Guide', link: '/en/guide/ai-skill' },
             ],
           },
@@ -144,7 +150,7 @@ export default defineConfig({
             text: 'Core Engine',
             items: [
               { text: 'Paged Slots & Phase-Guarded State', link: '/en/core/slot-and-state' },
-              { text: '5-Pass Layout & 61KB Virtualization', link: '/en/core/layout-and-virtualization' },
+              { text: '5-Pass Layout & Dynamic Virtualization', link: '/en/core/layout-and-virtualization' },
               { text: 'Dual-Profile Text & CJK IME', link: '/en/core/text-and-ime' },
               { text: 'Retained Scene, D3D11 AOT & CPU', link: '/en/core/scene-and-rendering' },
             ],
@@ -152,14 +158,18 @@ export default defineConfig({
           {
             text: 'Extensibility & Patterns',
             items: [
-              { text: 'Eight Open Seams & SOLID Patterns', link: '/en/extensions/overview' },
+              { text: 'Eight Open Extension Families', link: '/en/extensions/overview' },
+              { text: 'Style Layer, Headless Base & Kit', link: '/en/extensions/headless-base-and-kit' },
+              { text: 'Custom Canvas, Shaders & Surfaces', link: '/en/extensions/custom-canvas-and-shaders' },
+              { text: 'SpecChunk v1 Plugin Sandbox', link: '/en/extensions/plugin-sandbox' },
             ],
           },
           {
             text: 'Testing & Reference',
             items: [
               { text: 'Deterministic TestHost & Geo Linter', link: '/en/reference/testing-and-linter' },
-              { text: 'Crates, Features & Size Budgets', link: '/en/reference/crates-and-features' },
+              { text: 'Binary Size, Heap & Bench CLI', link: '/en/reference/binary-size-and-perf' },
+              { text: 'Crate Matrix & Feature Flags', link: '/en/reference/crates-and-features' },
               { text: 'Changelog & Versioning', link: '/en/reference/changelog' },
             ],
           },
