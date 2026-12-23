@@ -10,15 +10,35 @@
   "packageManager": "pnpm@10.33.0",
   "pnpm": {
     "onlyBuiltDependencies": [
-      "esbuild"
+      "esbuild",
+      "sharp"
     ]
   },
   "scripts": {
-    "docs:dev": "vitepress dev docs",
-    "docs:build": "vitepress build docs",
-    "docs:preview": "vitepress preview docs"
+    "sync:mdx": "node scripts/sync-mdx.mjs",
+    "docs:dev": "node scripts/sync-mdx.mjs && next dev --turbopack -p 4100",
+    "docs:build": "node scripts/sync-mdx.mjs && next build",
+    "docs:preview": "node scripts/preview.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "5.3.1",
+    "fumadocs-core": "16.20.4",
+    "fumadocs-mdx": "16.1.6",
+    "fumadocs-ui": "npm:@fumadocs/base-ui@16.20.4",
+    "lucide-react": "^1.96.0",
+    "mermaid": "^11.12.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "vitepress": "^1.6.3"
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/mdx": "^2.0.14",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.8.0"
   }
 }

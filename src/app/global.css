@@ -1,0 +1,35 @@
+/* @author kongweiguang */
+@import "@fontsource-variable/geist";
+@import "tailwindcss";
+@import "fumadocs-ui/css/generated/spacious.css";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+@source "../../node_modules/fumadocs-ui/dist/**/*.js";
+
+:root {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Geist Variable", system-ui, "Microsoft YaHei UI", "PingFang SC", "Noto Sans SC", sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, "Noto Sans Mono CJK SC", monospace;
+}
+
+.dark {
+  --color-fd-background: #0a0b0d;
+  --color-fd-card: #111318;
+  --color-fd-muted: #161920;
+  --color-fd-muted-foreground: #9ca3af;
+  --color-fd-border: rgba(255, 255, 255, 0.08);
+  --color-fd-primary: #60a5fa;
+  --color-fd-primary-foreground: #0a0b0d;
+  --color-fd-accent: rgba(56, 189, 248, 0.12);
+  --color-fd-accent-foreground: #e5e7eb;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}

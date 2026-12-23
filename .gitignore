@@ -1,4 +1,15 @@
-node_modules
-docs/.vitepress/cache
-docs/.vitepress/dist
+# @author kongweiguang
+node_modules/
+.next/
+out/
+content/
+public/raw/
+public/kpui-icon.svg
+public/llms.txt
+public/SKILL.md
+next-env.d.ts
+AGENTS.md
+docs/.vitepress/cache/
+docs/.vitepress/dist/
 .DS_Store
+Thumbs.db

@@ -13,11 +13,11 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  KPUI_COMPAT_REF: ${{ vars.KPUI_COMPAT_REF || '71dfb3415e6b4089062bad8cbf6e2f806b4713c5' }}
+  KPUI_COMPAT_REF: ${{ vars.KPUI_COMPAT_REF || 'a9df4193b51f99db0ff44c4c75382b0125d36203' }}
 
 jobs:
   verify-docs:
-    name: Build VitePress & Verify Markdown Contracts
+    name: Build Fumadocs & Verify Markdown Contracts
     runs-on: ubuntu-latest
     steps:
       - name: Check out kpui-docs
@@ -49,40 +49,42 @@ jobs:
         working-directory: kpui-docs
         run: pnpm install --frozen-lockfile
 
-      - name: Build VitePress site (zero dead links)
+      - name: Build Fumadocs static export
         working-directory: kpui-docs
+        env:
+          KPUI_BASE_PATH: /kpui-docs
         run: pnpm docs:build
 
       - name: Verify all 32 exported bilingual route HTML files, homepages, and llms.txt
         working-directory: kpui-docs
         run: |
           set -eu
-          DIST="docs/.vitepress/dist"
+          DIST="out"
           test -s "$DIST/llms.txt"
           test -s "$DIST/index.html"
           test -s "$DIST/en/index.html"
           ROUTES="
-            guide/what-is-kpui
-            guide/quickstart
-            guide/mental-model
-            guide/ai-skill
-            core/slot-and-state
-            core/layout-and-virtualization
-            core/text-and-ime
-            core/scene-and-rendering
-            extensions/overview
-            extensions/headless-base-and-kit
-            extensions/custom-canvas-and-shaders
-            extensions/plugin-sandbox
-            reference/testing-and-linter
-            reference/binary-size-and-perf
-            reference/crates-and-features
+            start/overview
+            start/quickstart
+            start/concepts
+            start/ai-workflow
+            ui/views-and-state
+            ui/styling-and-themes
+            ui/layout-and-lists
+            ui/text-input-and-ime
+            components/kit-controls
+            components/headless-and-interaction
+            components/dock-data-canvas
+            components/extensibility-and-plugins
+            reference/testing-and-diagnostics
+            reference/rendering-and-performance
+            reference/architecture-and-crates
             reference/changelog
           "
           COUNT=0
           for route in $ROUTES; do
-            test -s "$DIST/$route.html"
-            test -s "$DIST/en/$route.html"
+            test -s "$DIST/$route/index.html"
+            test -s "$DIST/en/$route/index.html"
             COUNT=$((COUNT + 2))
           done
           test "$COUNT" -eq 32
@@ -95,9 +97,12 @@ jobs:
         with:
           workspaces: kpui
 
-      - name: Build kpui portable facade for doctest compilation
+      - name: Build kpui_test and full-featured kpui portable facade for doctest compilation
         working-directory: kpui
-        run: cargo build -p kpui --no-default-features --features cpu,text-portable,kit,dock,data,canvas,ext,diagnostics,inspect --locked
+        run: |
+          cargo test -p kpui_test --no-run --locked
+          rm -f target/debug/deps/libkpui-*.rlib
+          cargo build -p kpui --no-default-features --features cpu,text-portable,kit,dock,data,canvas,ext,diagnostics,inspect --locked
 
       - name: Verify Markdown contracts and compile unmarked Rust snippets with kpui_bench
         working-directory: kpui
