@@ -18,12 +18,12 @@ flowchart LR
 
 Rather than stuffing an entire documentation site into context, an **Agent Skill** loads on demand with the exact KPUI rules, API shapes, and verification commands across Antigravity, Claude Code, Codex, and Cursor.
 
-Copy [`skills/kpui/SKILL.md`](https://github.com/kongweiguang/kpui-docs/blob/main/skills/kpui/SKILL.md) into your project's skills directory:
+Copy [`skills/kpui/SKILL.md`](https://github.com/kpui-rs/kpui-docs/blob/main/skills/kpui/SKILL.md) into your project's skills directory:
 
 ```powershell
 # Project-local install (recommended)
 New-Item -ItemType Directory -Force ".agents/skills/kpui" | Out-Null
-Invoke-WebRequest "https://kongweiguang.github.io/kpui-docs/SKILL.md" -OutFile ".agents/skills/kpui/SKILL.md"
+Invoke-WebRequest "https://kpui-rs.github.io/kpui-docs/SKILL.md" -OutFile ".agents/skills/kpui/SKILL.md"
 ```
 
 You can also grab the hosted copy at [`/SKILL.md`](/SKILL.md). Once installed, the skill activates automatically whenever you build or debug KPUI code.

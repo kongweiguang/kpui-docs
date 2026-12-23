@@ -1,7 +1,7 @@
 <!-- @author kongweiguang -->
 # Contributing to KPUI Docs
 
-Thank you for contributing to `kpui-docs`, the official bilingual (`zh-CN` / `en-US`) documentation and AI Agent reference site for [KPUI](https://github.com/kongweiguang/kpui).
+Thank you for contributing to `kpui-docs`, the official bilingual (`zh-CN` / `en-US`) documentation and AI Agent reference site for [KPUI](https://github.com/kpui-rs/kpui).
 
 ## 1. Documentation Standards & Route Parity
 
@@ -29,7 +29,7 @@ pnpm install --frozen-lockfile
 # 2. Build VitePress production bundle (enforces ignoreDeadLinks: false)
 pnpm docs:build
 
-# 3. From a sibling checkout of kongweiguang/kpui, verify Markdown contracts
+# 3. From a sibling checkout of kpui-rs/kpui, verify Markdown contracts
 cargo run -p kpui_bench -- --verify-markdown ../kpui-docs/docs
 ```
 

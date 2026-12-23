@@ -56,6 +56,6 @@ Yes. Core runtime, styling, layout, widgets, and extension protocols are **100% 
 
 ### How does KPUI relate to Kode?
 
-KPUI is the general-purpose UI framework (**Apache-2.0**). [Kode](https://github.com/kongweiguang/kode) is an open-source code editor and terminal workbench (**GPL-3.0-or-later**) built strictly on KPUI's public extension points in a separate repository.
+KPUI is the general-purpose UI framework (**Apache-2.0**). [Kode](https://github.com/kpui-rs/kode) is an open-source code editor and terminal workbench (**GPL-3.0-or-later**) built strictly on KPUI's public extension points in a separate repository.
 
 Next: jump into the [Quickstart](/en/start/quickstart/) or read [Core Concepts](/en/start/concepts/).

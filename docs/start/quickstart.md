@@ -15,7 +15,7 @@
 KPUI 工作区里的示例是独立成员包，请统一使用 `-p <包名>` 运行：
 
 ```powershell
-git clone https://github.com/kongweiguang/kpui.git
+git clone https://github.com/kpui-rs/kpui.git
 cd kpui
 
 # 无头运行计数器示例（全平台可用）
@@ -41,7 +41,7 @@ cargo test --workspace
 
 ```toml
 [dependencies]
-kpui = { git = "https://github.com/kongweiguang/kpui.git", rev = "a9df4193b51f99db0ff44c4c75382b0125d36203", default-features = false, features = [
+kpui = { git = "https://github.com/kpui-rs/kpui.git", rev = "a9df4193b51f99db0ff44c4c75382b0125d36203", default-features = false, features = [
     "desktop",
     "gpu",
     "text-native",
@@ -49,7 +49,7 @@ kpui = { git = "https://github.com/kongweiguang/kpui.git", rev = "a9df4193b51f99
 ] }
 
 [dev-dependencies]
-kpui_test = { git = "https://github.com/kongweiguang/kpui.git", rev = "a9df4193b51f99db0ff44c4c75382b0125d36203" }
+kpui_test = { git = "https://github.com/kpui-rs/kpui.git", rev = "a9df4193b51f99db0ff44c4c75382b0125d36203" }
 ```
 
 ### 通过本地路径引入

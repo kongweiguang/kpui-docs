@@ -5,9 +5,9 @@ package_inventory: 28 (24 libraries + 2 tools + 2 examples)
 active_milestone_baseline: v0.1.0 (Runtime + Kit + Base + Dock/Data/Canvas + UIA + TestHost + Inspect/MCP + WARP TilePolicy)
 
 # KPUI — LLM & AI Coding Agent Reference (/llms.txt)
-repository: https://github.com/kongweiguang/kpui
-docs_site: https://kongweiguang.github.io/kpui-docs/
-workbench_repo: https://github.com/kongweiguang/kode
+repository: https://github.com/kpui-rs/kpui
+docs_site: https://kpui-rs.github.io/kpui-docs/
+workbench_repo: https://github.com/kpui-rs/kode
 license: Apache-2.0
 rust_edition: "2024"
 msrv: "1.95"

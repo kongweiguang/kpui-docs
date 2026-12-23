@@ -26,10 +26,10 @@ jobs:
           path: kpui-docs
           fetch-depth: 0
 
-      - name: Check out sibling kongweiguang/kpui at pinned compatible revision
+      - name: Check out sibling kpui-rs/kpui at pinned compatible revision
         uses: actions/checkout@v4
         with:
-          repository: kongweiguang/kpui
+          repository: kpui-rs/kpui
           ref: ${{ env.KPUI_COMPAT_REF }}
           path: kpui
 

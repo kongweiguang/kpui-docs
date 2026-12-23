@@ -15,7 +15,7 @@ Get a local environment running, launch the built-in examples, and build your fi
 Examples in the KPUI workspace are standalone member packages—always run them with `-p <name>`:
 
 ```powershell
-git clone https://github.com/kongweiguang/kpui.git
+git clone https://github.com/kpui-rs/kpui.git
 cd kpui
 
 # Run the headless counter example (all platforms)
@@ -41,7 +41,7 @@ While `publish = false` (before crates.io release), depend on a **pinned Git com
 
 ```toml
 [dependencies]
-kpui = { git = "https://github.com/kongweiguang/kpui.git", rev = "a9df4193b51f99db0ff44c4c75382b0125d36203", default-features = false, features = [
+kpui = { git = "https://github.com/kpui-rs/kpui.git", rev = "a9df4193b51f99db0ff44c4c75382b0125d36203", default-features = false, features = [
     "desktop",
     "gpu",
     "text-native",
@@ -49,7 +49,7 @@ kpui = { git = "https://github.com/kongweiguang/kpui.git", rev = "a9df4193b51f99
 ] }
 
 [dev-dependencies]
-kpui_test = { git = "https://github.com/kongweiguang/kpui.git", rev = "a9df4193b51f99db0ff44c4c75382b0125d36203" }
+kpui_test = { git = "https://github.com/kpui-rs/kpui.git", rev = "a9df4193b51f99db0ff44c4c75382b0125d36203" }
 ```
 
 ### Via Local Path

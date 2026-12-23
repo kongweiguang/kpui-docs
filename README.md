@@ -1,7 +1,7 @@
 <!-- @author kongweiguang -->
 # KPUI Docs
 
-Official bilingual (`zh-CN` / `en-US`) documentation, architectural reference, and `/llms.txt` AI Agent knowledge base for [KPUI](https://github.com/kongweiguang/kpui) — an ultra-high-performance, ultra-compact (`<= 2.5 MB` Windows GPU binary), Agent-First native UI framework in Rust.
+Official bilingual (`zh-CN` / `en-US`) documentation, architectural reference, and `/llms.txt` AI Agent knowledge base for [KPUI](https://github.com/kpui-rs/kpui) — an ultra-high-performance, ultra-compact (`<= 2.5 MB` Windows GPU binary), Agent-First native UI framework in Rust.
 
 ## Information Architecture (`16 zh-CN + 16 en = 32` Content Pages)
 
@@ -21,7 +21,7 @@ pnpm docs:dev
 pnpm docs:build
 ```
 
-When developing alongside a sibling checkout of [`kongweiguang/kpui`](https://github.com/kongweiguang/kpui) (pinned at `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`), build `kpui` and run the Markdown contract & doctest verifier:
+When developing alongside a sibling checkout of [`kpui-rs/kpui`](https://github.com/kpui-rs/kpui) (pinned at `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`), build `kpui` and run the Markdown contract & doctest verifier:
 
 ```bash
 cargo build -p kpui --all-features --locked

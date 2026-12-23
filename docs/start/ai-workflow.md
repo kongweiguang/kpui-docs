@@ -18,12 +18,12 @@ flowchart LR
 
 相比把整站文档塞进上下文，**Agent Skill** 会按需加载核心 API 约束、常见错误红线与校验流程，在 Antigravity、Claude Code、Codex、Cursor 等支持 `SKILL.md` 规范的 Agent 中开箱即用。
 
-将本仓库的 [`skills/kpui/SKILL.md`](https://github.com/kongweiguang/kpui-docs/blob/main/skills/kpui/SKILL.md) 复制到你的项目或全局 Skill 目录即可：
+将本仓库的 [`skills/kpui/SKILL.md`](https://github.com/kpui-rs/kpui-docs/blob/main/skills/kpui/SKILL.md) 复制到你的项目或全局 Skill 目录即可：
 
 ```powershell
 # 项目级安装（推荐）
 New-Item -ItemType Directory -Force ".agents/skills/kpui" | Out-Null
-Invoke-WebRequest "https://kongweiguang.github.io/kpui-docs/SKILL.md" -OutFile ".agents/skills/kpui/SKILL.md"
+Invoke-WebRequest "https://kpui-rs.github.io/kpui-docs/SKILL.md" -OutFile ".agents/skills/kpui/SKILL.md"
 ```
 
 也可以直接查看或下载站点托管的 [`/SKILL.md`](/SKILL.md)。安装后，Agent 在你编写或调试 KPUI 界面时会自动激活这份 Skill，遵循：

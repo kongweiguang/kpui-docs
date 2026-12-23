@@ -32,7 +32,7 @@ export default function EnLayout({ children }: { children: ReactNode }) {
         {
           icon: <GitHubIcon />,
           text: 'GitHub',
-          url: 'https://github.com/kongweiguang/kpui',
+          url: 'https://github.com/kpui-rs/kpui',
           external: true,
         },
       ]}

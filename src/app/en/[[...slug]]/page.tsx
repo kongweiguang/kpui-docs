@@ -40,7 +40,7 @@ export default async function EnDocPage(props: {
           <MarkdownCopyButton markdownUrl={rawUrl} />
           <ViewOptionsPopover
             markdownUrl={rawUrl}
-            githubUrl={`https://github.com/kongweiguang/kpui-docs/blob/main/docs/en/${slug.join('/')}.md`}
+            githubUrl={`https://github.com/kpui-rs/kpui-docs/blob/main/docs/en/${slug.join('/')}.md`}
           />
         </div>
       )}

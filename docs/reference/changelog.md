@@ -21,6 +21,6 @@
 ## 后续路线图
 
 1. **性能优化与完整验收**：SIMD `64×64` CPU 快路径、更多交互场景基准与三预言机全量差分覆盖。
-2. **Kode 开源代码编辑器与终端工作台**（独立仓库 `kongweiguang/kode`，`GPL-3.0-or-later`）：基于 KPUI 公开扩展族验证真实 IDE 级大文件编辑、ConPTY 终端、并排 Git Diff 与零 WebView 预览。
+2. **Kode 开源代码编辑器与终端工作台**（独立仓库 `kpui-rs/kode`，`GPL-3.0-or-later`）：基于 KPUI 公开扩展族验证真实 IDE 级大文件编辑、ConPTY 终端、并排 Git Diff 与零 WebView 预览。
 3. **插件运行时**：在已冻结的 `SpecChunk v1` 协议之上提供受限子进程与 Wasm 插件宿主实现。
 4. **跨平台后端**：新增 macOS（AppKit + Metal + CoreText）与 Linux（Wayland + Vulkan）隔离后端包。

@@ -21,6 +21,6 @@ This page tracks the current compatible baseline and upcoming milestones for `kp
 ## Roadmap
 
 1. **Performance & verification hardening**: `64×64` SIMD CPU fast path, expanded interaction benchmarks, and full three-oracle differential coverage.
-2. **Kode open-source workbench** (`kongweiguang/kode`, `GPL-3.0-or-later`): real-world code editor, ConPTY terminal, side-by-side Git diff, and zero-WebView previews built strictly on KPUI's public extensions.
+2. **Kode open-source workbench** (`kpui-rs/kode`, `GPL-3.0-or-later`): real-world code editor, ConPTY terminal, side-by-side Git diff, and zero-WebView previews built strictly on KPUI's public extensions.
 3. **Plugin hosts**: sandboxed child-process and Wasm transports layered on the frozen `SpecChunk v1` wire contract.
 4. **Cross-platform backends**: isolated macOS (AppKit + Metal + CoreText) and Linux (Wayland + Vulkan) backend crates.

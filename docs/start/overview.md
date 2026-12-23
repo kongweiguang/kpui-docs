@@ -56,6 +56,6 @@ KPUI **只面向 64 位平台**：主攻 Windows `x86_64`，底层结构同时�
 
 ### KPUI 和 Kode 是什么关系？
 
-KPUI 是纯粹的通用 UI 框架（**Apache-2.0**）；[Kode](https://github.com/kongweiguang/kode) 是基于 KPUI 公开扩展点构建的开源代码编辑器与终端工作台（**GPL-3.0-or-later**），两个仓库完全解耦。
+KPUI 是纯粹的通用 UI 框架（**Apache-2.0**）；[Kode](https://github.com/kpui-rs/kode) 是基于 KPUI 公开扩展点构建的开源代码编辑器与终端工作台（**GPL-3.0-or-later**），两个仓库完全解耦。
 
 下一步：直接进入 [快速开始](/start/quickstart/) 跑通你的第一个桌面窗口，或先看 [核心概念](/start/concepts/) 了解 KPUI 的心智模型。
