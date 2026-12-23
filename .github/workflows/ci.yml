@@ -13,7 +13,7 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  KPUI_COMPAT_REF: ${{ vars.KPUI_COMPAT_REF || 'a9df4193b51f99db0ff44c4c75382b0125d36203' }}
+  KPUI_COMPAT_REF: ${{ vars.KPUI_COMPAT_REF || 'd1824dfc6d93624438987c063f5ccc64c026aac2' }}
 
 jobs:
   verify-docs:
@@ -55,14 +55,26 @@ jobs:
           KPUI_BASE_PATH: /kpui-docs
         run: pnpm docs:build
 
-      - name: Verify all 32 exported bilingual route HTML files, homepages, and llms.txt
+      - name: Verify all 32 exported bilingual route HTML files, homepages, and Agent Skill
         working-directory: kpui-docs
         run: |
           set -eu
           DIST="out"
-          test -s "$DIST/llms.txt"
+          test -s "$DIST/SKILL.md"
           test -s "$DIST/index.html"
           test -s "$DIST/en/index.html"
+          for ref in \
+            views-state-and-routes.md \
+            styling-and-themes.md \
+            controls-and-interaction.md \
+            layout-lists-and-text.md \
+            families-dock-data-canvas.md \
+            extensions-and-plugins.md \
+            testing-diagnostics-and-mcp.md \
+            architecture-and-guardrails.md
+          do
+            test -s "$DIST/references/$ref"
+          done
           ROUTES="
             start/overview
             start/quickstart
@@ -101,7 +113,6 @@ jobs:
         working-directory: kpui
         run: |
           cargo test -p kpui_test --no-run --locked
-          rm -f target/debug/deps/libkpui-*.rlib
           cargo build -p kpui --no-default-features --features cpu,text-portable,kit,dock,data,canvas,ext,diagnostics,inspect --locked
 
       - name: Verify Markdown contracts and compile unmarked Rust snippets with kpui_bench

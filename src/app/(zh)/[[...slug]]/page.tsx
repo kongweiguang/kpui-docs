@@ -22,7 +22,7 @@ export default async function ZhDocPage(props: {
 
   const MDX = page.data.body
   const isHome = slug.length === 0
-  const rawUrl = isHome ? `${BASE_PATH}/llms.txt` : `${BASE_PATH}/raw/zh/${slug.join('/')}.md`
+  const rawUrl = isHome ? `${BASE_PATH}/SKILL.md` : `${BASE_PATH}/raw/zh/${slug.join('/')}.md`
 
   return (
     <DocsPage

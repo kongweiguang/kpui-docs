@@ -41,7 +41,7 @@ While `publish = false` (before crates.io release), depend on a **pinned Git com
 
 ```toml
 [dependencies]
-kpui = { git = "https://github.com/kpui-rs/kpui.git", rev = "a9df4193b51f99db0ff44c4c75382b0125d36203", default-features = false, features = [
+kpui = { git = "https://github.com/kpui-rs/kpui.git", rev = "d1824dfc6d93624438987c063f5ccc64c026aac2", default-features = false, features = [
     "desktop",
     "gpu",
     "text-native",
@@ -49,7 +49,7 @@ kpui = { git = "https://github.com/kpui-rs/kpui.git", rev = "a9df4193b51f99db0ff
 ] }
 
 [dev-dependencies]
-kpui_test = { git = "https://github.com/kpui-rs/kpui.git", rev = "a9df4193b51f99db0ff44c4c75382b0125d36203" }
+kpui_test = { git = "https://github.com/kpui-rs/kpui.git", rev = "d1824dfc6d93624438987c063f5ccc64c026aac2" }
 ```
 
 ### Via Local Path
@@ -149,4 +149,4 @@ Library and example code avoids `.unwrap()`, `.expect()`, `todo!()`, `dbg!()`, a
 
 - [Core Concepts](/en/start/concepts/): stable keys, closure-free routes, and the phase scheduler
 - [Built-in Controls](/en/components/kit-controls/): buttons, inputs, menus, modals, and toasts
-- [AI Workflow](/en/start/ai-workflow/): `/llms.txt` and live MCP inspection
+- [AI Workflow](/en/start/ai-workflow/): Agent Skill (`SKILL.md`) and live MCP inspection

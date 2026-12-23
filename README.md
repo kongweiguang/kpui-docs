@@ -1,15 +1,15 @@
 <!-- @author kongweiguang -->
 # KPUI Docs
 
-Official bilingual (`zh-CN` / `en-US`) documentation, architectural reference, and `/llms.txt` AI Agent knowledge base for [KPUI](https://github.com/kpui-rs/kpui) — an ultra-high-performance, ultra-compact (`<= 2.5 MB` Windows GPU binary), Agent-First native UI framework in Rust.
+Official bilingual (`zh-CN` / `en-US`) documentation, architectural reference, and progressive-disclosure Agent Skill (`skills/kpui/`) for [KPUI](https://github.com/kpui-rs/kpui) — an ultra-high-performance, ultra-compact (`<= 2.5 MB` Windows GPU binary), Agent-First native UI framework in Rust.
 
 ## Information Architecture (`16 zh-CN + 16 en = 32` Content Pages)
 
-- **Guide (`guide/`)**: `what-is-kpui`, `quickstart`, `mental-model`, `ai-skill`
-- **Core Engine (`core/`)**: `slot-and-state`, `layout-and-virtualization`, `text-and-ime`, `scene-and-rendering`
-- **Extensibility (`extensions/`)**: `overview`, `headless-base-and-kit`, `custom-canvas-and-shaders`, `plugin-sandbox`
-- **Testing & Reference (`reference/`)**: `testing-and-linter`, `binary-size-and-perf`, `crates-and-features`, `changelog`
-- **LLM / Agent Reference**: `docs/public/llms.txt` (served at `/kpui-docs/llms.txt`)
+- **Start (`start/`)**: `overview`, `quickstart`, `concepts`, `ai-workflow`
+- **Building UI (`ui/`)**: `views-and-state`, `styling-and-themes`, `layout-and-lists`, `text-input-and-ime`
+- **Components & Extensions (`components/`)**: `kit-controls`, `headless-and-interaction`, `dock-data-canvas`, `extensibility-and-plugins`
+- **Testing & Reference (`reference/`)**: `testing-and-diagnostics`, `rendering-and-performance`, `architecture-and-crates`, `changelog`
+- **Agent Skill**: `skills/kpui/SKILL.md` + `skills/kpui/references/` (served at `/kpui-docs/SKILL.md` and `/kpui-docs/references/*.md`)
 
 ## Local Development & Verification
 
@@ -21,7 +21,7 @@ pnpm docs:dev
 pnpm docs:build
 ```
 
-When developing alongside a sibling checkout of [`kpui-rs/kpui`](https://github.com/kpui-rs/kpui) (pinned at `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`), build `kpui` and run the Markdown contract & doctest verifier:
+When developing alongside a sibling checkout of [`kpui-rs/kpui`](https://github.com/kpui-rs/kpui) (pinned at `d1824dfc6d93624438987c063f5ccc64c026aac2`), build `kpui` and run the Markdown contract & doctest verifier:
 
 ```bash
 cargo build -p kpui --all-features --locked

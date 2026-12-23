@@ -340,16 +340,30 @@ resetDir(CONTENT_OUT)
 ensureDir(PUBLIC_OUT)
 resetDir(path.join(PUBLIC_OUT, 'raw'))
 
-// 2. Copy public static assets and downloadable Agent Skill
-for (const asset of ['kpui-icon.svg', 'llms.txt']) {
+// 2. Copy public static assets and downloadable Agent Skill bundle
+for (const asset of ['kpui-icon.svg']) {
   const src = path.join(DOCS_SRC, 'public', asset)
   if (fs.existsSync(src)) {
     fs.copyFileSync(src, path.join(PUBLIC_OUT, asset))
   }
 }
+const staleLlms = path.join(PUBLIC_OUT, 'llms.txt')
+if (fs.existsSync(staleLlms)) {
+  fs.rmSync(staleLlms, { force: true })
+}
 const skillSrc = path.join(ROOT, 'skills', 'kpui', 'SKILL.md')
 if (fs.existsSync(skillSrc)) {
   fs.copyFileSync(skillSrc, path.join(PUBLIC_OUT, 'SKILL.md'))
+}
+const skillRefsSrc = path.join(ROOT, 'skills', 'kpui', 'references')
+const skillRefsOut = path.join(PUBLIC_OUT, 'references')
+resetDir(skillRefsOut)
+if (fs.existsSync(skillRefsSrc)) {
+  for (const entry of fs.readdirSync(skillRefsSrc)) {
+    if (entry.endsWith('.md')) {
+      fs.copyFileSync(path.join(skillRefsSrc, entry), path.join(skillRefsOut, entry))
+    }
+  }
 }
 
 // 3. Sync both locales (zh & en)

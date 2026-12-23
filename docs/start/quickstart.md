@@ -41,7 +41,7 @@ cargo test --workspace
 
 ```toml
 [dependencies]
-kpui = { git = "https://github.com/kpui-rs/kpui.git", rev = "a9df4193b51f99db0ff44c4c75382b0125d36203", default-features = false, features = [
+kpui = { git = "https://github.com/kpui-rs/kpui.git", rev = "d1824dfc6d93624438987c063f5ccc64c026aac2", default-features = false, features = [
     "desktop",
     "gpu",
     "text-native",
@@ -49,7 +49,7 @@ kpui = { git = "https://github.com/kpui-rs/kpui.git", rev = "a9df4193b51f99db0ff
 ] }
 
 [dev-dependencies]
-kpui_test = { git = "https://github.com/kpui-rs/kpui.git", rev = "a9df4193b51f99db0ff44c4c75382b0125d36203" }
+kpui_test = { git = "https://github.com/kpui-rs/kpui.git", rev = "d1824dfc6d93624438987c063f5ccc64c026aac2" }
 ```
 
 ### 通过本地路径引入
@@ -149,4 +149,4 @@ KPUI 库与示例代码中严禁使用 `.unwrap()`、`.expect()`、`todo!()`、`
 
 - [核心概念](/start/concepts/)：3 分钟读懂稳定键、无闭包路由与单向相位机
 - [内置桌面控件](/components/kit-controls/)：直接使用按钮、输入框、菜单、弹窗与提示条
-- [AI 编程工作流](/start/ai-workflow/)：配合 `/llms.txt` 与 MCP 让 AI 高效开发界面
+- [AI 编程工作流](/start/ai-workflow/)：配合 Agent Skill（`SKILL.md`）与 MCP 让 AI 高效开发界面

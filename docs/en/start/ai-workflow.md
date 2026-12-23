@@ -16,17 +16,31 @@ flowchart LR
 
 ### 1. Install the KPUI Agent Skill (Recommended)
 
-Rather than stuffing an entire documentation site into context, an **Agent Skill** loads on demand with the exact KPUI rules, API shapes, and verification commands across Antigravity, Claude Code, Codex, and Cursor.
+Rather than stuffing an entire documentation site into context, the **KPUI Agent Skill** uses progressive disclosure: `skills/kpui/SKILL.md` provides core rules and a complete compilable recipe, backed by 8 focused topic files under `skills/kpui/references/` for Antigravity, Claude Code, Codex, and Cursor.
 
-Copy [`skills/kpui/SKILL.md`](https://github.com/kpui-rs/kpui-docs/blob/main/skills/kpui/SKILL.md) into your project's skills directory:
+Copy the [`skills/kpui/`](https://github.com/kpui-rs/kpui-docs/tree/main/skills/kpui) directory into your project's skills directory:
 
 ```powershell
-# Project-local install (recommended)
-New-Item -ItemType Directory -Force ".agents/skills/kpui" | Out-Null
-Invoke-WebRequest "https://kpui-rs.github.io/kpui-docs/SKILL.md" -OutFile ".agents/skills/kpui/SKILL.md"
+# Project-local install (recommended): download SKILL.md and references/
+$dest = ".agents/skills/kpui/references"
+New-Item -ItemType Directory -Force $dest | Out-Null
+$base = "https://kpui-rs.github.io/kpui-docs"
+Invoke-WebRequest "$base/SKILL.md" -OutFile ".agents/skills/kpui/SKILL.md"
+@(
+  "views-state-and-routes.md",
+  "styling-and-themes.md",
+  "controls-and-interaction.md",
+  "layout-lists-and-text.md",
+  "families-dock-data-canvas.md",
+  "extensions-and-plugins.md",
+  "testing-diagnostics-and-mcp.md",
+  "architecture-and-guardrails.md"
+) | ForEach-Object {
+  Invoke-WebRequest "$base/references/$_" -OutFile "$dest/$_"
+}
 ```
 
-You can also grab the hosted copy at [`/SKILL.md`](/SKILL.md). Once installed, the skill activates automatically whenever you build or debug KPUI code.
+You can also browse the hosted entry file at [`/SKILL.md`](/SKILL.md). Once installed, the skill activates automatically whenever you author, review, or debug KPUI code.
 
 ### 2. Verify Headlessly with `TestHost`
 
@@ -51,7 +65,3 @@ cargo run -p kpui_mcp -- --stdio --addr 127.0.0.1:PORT --token HEX64_TOKEN
 ```
 
 Security note: `kpui_inspect` binds to loopback only, requires a 64-hex-character `SessionToken`, and automatically redacts inputs marked with `InputFlags::SENSITIVE`.
-
-::: info About `/llms.txt`
-Use the **Agent Skill (`SKILL.md`)** above inside coding agents and IDEs. A static [`/llms.txt`](/llms.txt) index is also hosted solely for web-fetching tools and browsers that cannot install local skills.
-:::

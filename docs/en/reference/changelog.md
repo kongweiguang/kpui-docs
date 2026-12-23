@@ -5,7 +5,7 @@ This page tracks the current compatible baseline and upcoming milestones for `kp
 
 ## Current Release: `v0.1.0` (Pre-release Baseline)
 
-- **Compatible `kpui` commit**: `a9df4193b51f99db0ff44c4c75382b0125d36203`
+- **Compatible `kpui` commit**: `d1824dfc6d93624438987c063f5ccc64c026aac2`
 - **License**: `Apache-2.0`
 - **Documentation site**: Upgraded from VitePress to **Fumadocs v16 Spacious** (inset dark canvas layout, Mermaid SVG diagrams, 32-page symmetric bilingual static export, multilingual offline search, and `Copy Markdown`).
 

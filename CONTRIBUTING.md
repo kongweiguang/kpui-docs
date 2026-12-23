@@ -7,9 +7,9 @@ Thank you for contributing to `kpui-docs`, the official bilingual (`zh-CN` / `en
 
 1. **100% Bilingual Symmetry (`16 zh-CN + 16 en = 32` Content Pages)**:
    - Every route under `docs/` (`zh-CN`, root locale `/`) MUST have an identical counterpart under `docs/en/` (`en-US`, `/en/`) with equivalent technical depth, Mermaid diagrams, and canonical Rust snippets.
-   - Both sidebars in `docs/.vitepress/config.mts` and `/llms.txt` (`docs/public/llms.txt`) must be updated in lockstep whenever routes or public contracts evolve.
+   - Keep `scripts/sync-mdx.mjs` and the Agent Skill bundle (`skills/kpui/SKILL.md` + `skills/kpui/references/`) updated in lockstep whenever routes or public contracts evolve.
 2. **Zero Dead Links**:
-   - `ignoreDeadLinks: false` is enforced in VitePress. Broken internal links fail `pnpm docs:build` and block CI merges.
+   - Broken internal links and missing Agent Skill references are rejected during `pnpm docs:build` and `kpui_bench --verify-markdown`.
 3. **Explicit Implementation Status Labels**:
    - Clearly distinguish capabilities that compile in the current **`v0.1 Contract Baseline`** from **`M1–M5` / `M6` Engine Implementation Targets** so downstream developers and AI Coding Agents never confuse contract blueprints with completed runtime APIs.
 4. **Canonical Rust Code Blocks**:

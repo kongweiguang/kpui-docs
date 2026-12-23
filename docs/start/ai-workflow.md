@@ -16,21 +16,36 @@ flowchart LR
 
 ### 第一步：安装 KPUI Agent Skill（推荐）
 
-相比把整站文档塞进上下文，**Agent Skill** 会按需加载核心 API 约束、常见错误红线与校验流程，在 Antigravity、Claude Code、Codex、Cursor 等支持 `SKILL.md` 规范的 Agent 中开箱即用。
+相比把整站文档塞进上下文，**KPUI Agent Skill** 采用渐进式按需加载结构：`skills/kpui/SKILL.md` 负责入口规则与最小完整示例，8 份专题文档位于 `skills/kpui/references/` 下，在 Antigravity、Claude Code、Codex、Cursor 等支持 `SKILL.md` 规范的 Agent 中开箱即用。
 
-将本仓库的 [`skills/kpui/SKILL.md`](https://github.com/kpui-rs/kpui-docs/blob/main/skills/kpui/SKILL.md) 复制到你的项目或全局 Skill 目录即可：
+将本仓库的 [`skills/kpui/`](https://github.com/kpui-rs/kpui-docs/tree/main/skills/kpui) 整个目录复制到你的项目或全局 Skill 目录即可：
 
 ```powershell
-# 项目级安装（推荐）
-New-Item -ItemType Directory -Force ".agents/skills/kpui" | Out-Null
-Invoke-WebRequest "https://kpui-rs.github.io/kpui-docs/SKILL.md" -OutFile ".agents/skills/kpui/SKILL.md"
+# 项目级安装（推荐）：完整复制 SKILL.md 与 references/
+$dest = ".agents/skills/kpui/references"
+New-Item -ItemType Directory -Force $dest | Out-Null
+$base = "https://kpui-rs.github.io/kpui-docs"
+Invoke-WebRequest "$base/SKILL.md" -OutFile ".agents/skills/kpui/SKILL.md"
+@(
+  "views-state-and-routes.md",
+  "styling-and-themes.md",
+  "controls-and-interaction.md",
+  "layout-lists-and-text.md",
+  "families-dock-data-canvas.md",
+  "extensions-and-plugins.md",
+  "testing-diagnostics-and-mcp.md",
+  "architecture-and-guardrails.md"
+) | ForEach-Object {
+  Invoke-WebRequest "$base/references/$_" -OutFile "$dest/$_"
+}
 ```
 
-也可以直接查看或下载站点托管的 [`/SKILL.md`](/SKILL.md)。安装后，Agent 在你编写或调试 KPUI 界面时会自动激活这份 Skill，遵循：
+也可以直接查看或下载站点托管的 [`/SKILL.md`](/SKILL.md)。安装后，Agent 在你编写、评审或调试 KPUI 界面时会自动激活这份 Skill，按需读取对应专题并遵循：
 
 - 单态化无 `'a` 生命周期的 `SlotWriter` 声明写法；
 - 稳定 `NodeKey` / 非零 `RowKey::new(id)` 与强类型 `Route::bind`；
-- 零 `.unwrap()` / `.expect()` 与 `KUI001–KUI025` 根因修复规则。
+- 零 `.unwrap()` / `.expect()` 与 `KUI001–KUI025` 根因修复规则；
+- 八大开放扩展族真实签名、安全插件契约与架构护栏。
 
 ### 第二步：用无头 `TestHost` 自动校验界面
 
@@ -54,7 +69,3 @@ cargo run -p kpui_mcp -- --stdio --addr 127.0.0.1:PORT --token HEX64_TOKEN
 ```
 
 安全提示：`kpui_inspect` 仅绑定本机回环地址，必须携带 64 位十六进制 `SessionToken`，且标记为敏感的输入字段（`InputFlags::SENSITIVE`）在检查输出中会自动脱敏。
-
-::: info 关于 `/llms.txt`
-在本地 IDE / Coding Agent 中请优先使用上面的 **Agent Skill（`SKILL.md`）**。本站同时保留了一份静态 [`/llms.txt`](/llms.txt) 目录索引，仅用于不支持本地 Skill 安装的网页检索或外部爬虫抓取。
-:::

@@ -22,7 +22,7 @@ export default async function EnDocPage(props: {
 
   const MDX = page.data.body
   const isHome = slug.length === 0
-  const rawUrl = isHome ? `${BASE_PATH}/llms.txt` : `${BASE_PATH}/raw/en/${slug.join('/')}.md`
+  const rawUrl = isHome ? `${BASE_PATH}/SKILL.md` : `${BASE_PATH}/raw/en/${slug.join('/')}.md`
 
   return (
     <DocsPage

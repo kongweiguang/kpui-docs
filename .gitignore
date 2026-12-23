@@ -5,8 +5,8 @@ out/
 content/
 public/raw/
 public/kpui-icon.svg
-public/llms.txt
 public/SKILL.md
+public/references/
 next-env.d.ts
 AGENTS.md
 docs/.vitepress/cache/

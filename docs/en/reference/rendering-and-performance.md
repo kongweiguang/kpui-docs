@@ -50,7 +50,7 @@ cargo run -p kpui_bench --release -- --gate --scenario stress_10k_240hz --json
 # Workspace policy scan (unsafe allowlist, file sizes, banned deps, comment policy)
 cargo run -p kpui_bench -- --check-policy
 
-# Verify bilingual routes, /llms.txt, and real rustdoc compilation
+# Verify bilingual routes, Agent Skill, and real rustdoc compilation
 cargo run -p kpui_bench --features kpui/cpu,kpui/text-portable,kpui/kit,kpui/dock,kpui/data,kpui/canvas,kpui/ext,kpui/diagnostics,kpui/inspect -- --verify-markdown ../kpui-docs/docs
 ```
 

@@ -52,7 +52,7 @@ cargo run -p kpui_bench --release -- --gate --scenario stress_10k_240hz --json
 # 运行全工作区源码策略检查（unsafe 白名单、文件行数、禁用依赖、注释规范）
 cargo run -p kpui_bench -- --check-policy
 
-# 校验文档站路由、/llms.txt 与 Rust 代码示例编译
+# 校验文档站路由、Agent Skill 与 Rust 代码示例编译
 cargo run -p kpui_bench --features kpui/cpu,kpui/text-portable,kpui/kit,kpui/dock,kpui/data,kpui/canvas,kpui/ext,kpui/diagnostics,kpui/inspect -- --verify-markdown ../kpui-docs/docs
 ```
 
