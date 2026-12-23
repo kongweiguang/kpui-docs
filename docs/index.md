@@ -52,6 +52,7 @@ features:
 | 你的目标 | 推荐入口 |
 | --- | --- |
 | 理解 KPUI 为什么抛弃传统 GUI 语法糖、如何同时达成 240Hz 与 `<= 2.5 MB` | [架构总览与设计哲学](/guide/what-is-kpui) |
+| 快速了解 CPU/GPU 选型、Win32 与 64 位架构、跨平台计划、内存控制、Kode 与插件设计 | [常见问题（FAQ）](/guide/what-is-kpui#faq) |
 | 配置 Git / 本地依赖并跑通 `cargo run -p hello_counter` 零 `.unwrap` 基线示例 | [快速开始](/guide/quickstart) |
 | 分清持久 `NodeId` 与瞬态 `Slot`、`ReconcileKey`、`ScopePayloadBank` 与 `DirtyFlags` | [心智模型：身份对账与相位机](/guide/mental-model) |
 | 配置 Claude Code / Codex / Antigravity 一次写对 KPUI 代码并闭环自检 | [AI Agent 编程指南](/guide/ai-skill) |

@@ -52,6 +52,7 @@ features:
 | Your Goal | Recommended Entry |
 | --- | --- |
 | Understand KPUI's design principles, 240Hz delta discipline, and `<= 2.5 MB` budget | [Architecture & Philosophy](/en/guide/what-is-kpui) |
+| Quick answers on CPU vs GPU, Win32 & 64-bit arch, macOS/Linux plan, memory, Kode & plugins | [FAQ](/en/guide/what-is-kpui#faq) |
 | Configure Git / sibling dependencies and run `cargo run -p hello_counter` with zero unwraps | [Quickstart](/en/guide/quickstart) |
 | Master `NodeId != Slot`, `ReconcileKey`, `ScopePayloadBank`, `Idle` + 7 phases, and `DirtyFlags` | [Mental Model: Identity & Phases](/en/guide/mental-model) |
 | Configure Claude Code / Codex / Antigravity for first-try compile & headless verification | [AI Agent Authoring Guide](/en/guide/ai-skill) |

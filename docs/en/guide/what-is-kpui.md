@@ -55,4 +55,60 @@ flowchart LR
 | [`kongweiguang/kpui-docs`](https://github.com/kongweiguang/kpui-docs) | Official bilingual VitePress documentation (16 × 2 routes) and `/llms.txt` AI reference | Synced and verified with each `kpui` milestone |
 | [`kongweiguang/kode`](https://github.com/kongweiguang/kode) | Lightweight open-source code editor and ConPTY workbench built on public `kpui` seams | Starts after M5 framework and docs acceptance (M4) |
 
+## 4. Frequently Asked Questions (FAQ) {#faq}
+
+### 4.1 Is KPUI CPU-only (CPUI) or GPU-only (GPUI)? How does it differ from other Rust UI frameworks?
+
+KPUI is neither CPU-only (`CPUI`) nor GPU-only (`GPUI`), and is not forked from either. It is an independently designed **GPU-first + built-in CPU dual-backend** framework where the kernel, layout solver, and scene planner emit a single hardware-agnostic `FramePlan` consumed through the `RenderBackend` contract (see [Retained Scene, D3D11 AOT & CPU](/en/core/scene-and-rendering)):
+
+- **GPU backend (`kpui_hal_d3d11`, desktop default)**: targets native Windows `Direct3D 11 + DirectComposition` with build-time AOT `.cso` shaders for high refresh rates and smooth resizing, plus a **WARP** software-adapter fast path planned for M5 (`WP-28`).
+- **Built-in CPU backend (`kpui_renderer_cpu`)**: provides a 100% Safe Rust scalar reference rasterizer (`kernel_scalar.rs`, ground-truth pixel oracle), plus a `64×64` L1-Tile SIMD kernel (`kernel_simd.rs`, `AVX2 / NEON`) and Win32 DIB presentation bridge (`dib_surface.rs`) planned in M5 (`WP-29b`) for headless CI and GPU-less machines.
+
+| Dimension | `GPUI` | `CPUI` | `Egui` | `Iced / Xilem` | **KPUI** |
+| --- | --- | --- | --- | --- | --- |
+| **Rendering** | GPU-only (D3D11 / Metal / Vulkan) | CPU-only | GPU-first (typically `wgpu`) | GPU (`wgpu` / tiny-skia) | **Native D3D11 GPU + 64×64 SIMD CPU dual backends** |
+| **Update model** | Retained + entity/view tree | Immediate mode | Immediate mode (full-tree scan) | Elm / declarative generic tree | **Delta-proportional retained architecture** |
+| **Size & deps** | Heavier | Light (~3 MB) | Medium (`wgpu` overhead) | Heavier (`wgpu` + generic bloat) | **Minimal**: zero `wgpu`/`naga`/`winit`/`tokio`/`serde`/`icu_*` in core; `<= 2.5 MB` target |
+| **Ergonomics** | Heavy context & closure capture | Concise, but full rescans on big trees | Simple, weaker complex layout | Deep generics, slower compiles | **Monomorphic emit + phase guard**: zero `'a` viruses, zero deep generics, zero `RefCell` panics |
+| **AI Agent testing** | General | General | General | Harder (type gymnastics) | **Agent-First**: deterministic headless harness, `KUI001–KUI025` causes, `kpui_mcp` |
+
+### 4.2 What does "Win32" mean? Does Windows support x86 or ARM, 64-bit or 32-bit?
+
+- **"Win32" does not mean 32-bit Windows**: it is Microsoft's long-standing name for the **native Windows C API** used by both 32-bit and 64-bit applications. KPUI calls Win32 / DWM / DirectComposition / IMM32 / UIA directly via `windows-sys` instead of `winit` to eliminate resize black borders, modal re-entrancy panics, IME candidate drift, and focus-stealing popups.
+- **Bitness: 64-bit only (no 32-bit `i686` target)**: `GWLP_USERDATA` stores a full 64-bit integer `WindowId(u64)`, and all release and binary-size gates target 64-bit Windows (`x64`).
+- **CPU architecture: `x86_64` primary, 64-bit `ARM64` (`aarch64`) natively compatible**: Windows `x64` is the primary development and acceptance target. Win32 and Direct3D 11 are native on Windows `ARM64`, `kernel_simd.rs` plans dual `x86_64 AVX2` and `aarch64 NEON` paths, and little-endian plugin wire formats are designed for both `x86_64` and `ARM64`.
+
+### 4.3 How hard are macOS and Linux? Can they be developed from Windows? Are they planned?
+
+- **Planned in M6 (`WP-32`)**: after M5 framework/docs acceptance and the M4 `kode` workbench, five isolated backend crates are scheduled — macOS (`kpui_platform_macos` AppKit + `kpui_hal_metal` `CAMetalLayer` + `kpui_text_macos` CoreText) and Linux (`kpui_platform_linux` Wayland `xdg-shell` + `kpui_hal_vulkan` Vulkan-lite).
+- **Manageable effort**: over 80% of the stack (kernel, style, layout, virtualization, scene, widget families, and `kode` logic) is 100% platform-agnostic. Cross-platform differences — such as Wayland's lack of global screen coordinates via `PopupPlacementMode::CompositorPositioner` — are already modeled in `kpui_platform`. Zero-GPU `kpui_renderer_cpu` and `kpui_text_portable` also let new platforms bring up windows before adding Metal/Vulkan acceleration. Most remaining work is OS-native polish (IME, resize synchronization, Wayland compositor quirks).
+- **Developing from Windows**:
+  - **Linux**: can be built, run, and GUI-tested directly on Windows 11 through **WSL2 + WSLg** (native Wayland compositor built in), alongside GitHub Actions Linux CI.
+  - **macOS**: Apple SDKs (AppKit / Metal / CoreText) exist only on macOS / Xcode. Automated builds and tests can run on GitHub Actions `macos-latest`, while real window resizing, Retina DPI, and CJK IME polish require a physical or cloud Mac.
+
+### 4.4 How does KPUI control memory usage? How does it compare to CPUI?
+
+KPUI tracks memory and binary footprint across nine orthogonal accounts (see [Binary Size, Heap & Bench CLI](/en/reference/binary-size-and-perf)):
+
+- **M2 measured baseline (`WP-15`)**: `stress_10k_240hz.exe` measured **`2,270,727 B`** peak heap for 10,000 nodes (limit `3,145,728 B` = `3.00 MiB`), warm `alloc_count = 0`, and stripped PE **`260,096 B`**.
+- **M3–M5 target acceptance budgets (comparable to or lower than CPUI's ~28 MB idle window)**: 10k-node framework heap `<= 3.00 MiB`; 1M-row dynamic B+Tree `VirtualIndex` `~61–68 KiB` initial / `<= 528 KiB` worst-case controller; `kode` (with GPU) `< 30 MB` empty private committed memory, `< 50 MB` with a 100k-line file, and `< 8 MB` delta for a 1 GB `mmap` file; pure CPU mode (no `d3d11.dll`) `< 1.0 MB` binary without GPU driver context overhead.
+- **Five key techniques**: (1) 32-byte pure-integer `Slot` records with zero per-row `Box<dyn Fn>` closures; (2) flyweight `kpui_style::StyleTable` deduplication; (3) scope-owned `ScopePayloadBank` and dual-ledger bounded text cache preventing string-interner leaks; (4) `WS_EX_NOREDIRECTIONBITMAP` saving ~33 MB of DWM GDI redirection bitmap at 4K; and (5) opt-in pure CPU mode avoiding GPU driver memory altogether.
+
+### 4.5 How do apps choose GPU vs CPU rendering — at build time or runtime?
+
+**Both are supported.** `kpui_hal_d3d11` and `kpui_renderer_cpu` are independent optional Cargo features behind the same `RenderBackend` trait (see [Crate Matrix & Feature Flags](/en/reference/crates-and-features)), enabling three configurations:
+
+1. **GPU-only at build time (default)**: `default = ["desktop", "gpu", "text-native", "kit"]` (`<= 2.5 MB` target), falling back to D3D11 WARP when no hardware GPU is present.
+2. **CPU-only at build time (ultra-lightweight)**: disable default features and enable `cpu`, avoiding any `d3d11.dll` link (`< 1.0 MB` target):
+   ```toml
+   [dependencies]
+   kpui = { git = "https://github.com/kongweiguang/kpui.git", default-features = false, features = ["desktop", "cpu", "text-native", "kit"] }
+   ```
+3. **Both compiled in (`gpu` + `cpu`)**: choose at startup or in settings, and smoothly fall back to WARP or CPU DIB if repeated non-blocking `DXGI_ERROR_DEVICE_REMOVED` recovery fails (planned M5 behavior).
+
+### 4.6 How are the Kode workbench and plugin system designed?
+
+- **`kode` editor workbench (`code/kode`, `GPL-3.0-or-later`, starts in M4)**: built strictly as an external consumer of KPUI's public extension families across 7 packages — `kode_buffer` (64-bit `ByteOffset(u64)`, `32 MiB` PieceTable vs paged read-only `mmap` threshold, atomic `FlushFileBuffers + ReplaceFileW` save and crash recovery), `kode_editor` (`0.1 ms` optimistic highlight span shifting + background stateful incremental lexer), `kode_core` (cancellable bounded streaming search), `kode_terminal` (dedicated ConPTY worker + 16B `TermCell` immutable snapshots), `kode_git` (dual-revision hunk-validated side-by-side Diff), `kode_preview` (zero-WebView Markdown, RFC-4180 multi-line CSV, and bounded image preview), and `apps/kode` (`kpui_dock::DockTree` live `ScopeId` transfer across splits without remounting). Target budgets: `< 100 ms` cold start, `< 30 MB` empty private memory, and `<= 3.5 MB` stripped `kode.exe`.
+- **Plugin sandbox (wire contract frozen in `kpui_ext`; live host planned in M6 `WP-31`)**: intentionally avoids unstable in-process `.dll/.so` loading and heavy WebViews. Isolated IPC subprocesses (Windows Job Object + restricted token / AppContainer) or Wasm sandboxes (linear memory limit + Fuel metering) connect via open `PluginTransport`, sending cross-language little-endian `SpecChunk v1` full snapshots (`40B` header + `N×32B` nodes + `A×16B` actions + UTF-8 pool; max `4,096` nodes; `< 35 us` host validation target). Every frame must pass the non-bypassable 10-gate `validate_spec_chunk` check and `CapabilityPolicy`. On crash, malformed frame, or heartbeat timeout (`> 3 s`), the host retains the last valid panel snapshot with one-click safe restart and zero impact on host documents. See [SpecChunk v1 Plugin Sandbox](/en/extensions/plugin-sandbox).
+
 Next, jump to [Quickstart](/en/guide/quickstart) and [Mental Model: Identity & Phases](/en/guide/mental-model).
