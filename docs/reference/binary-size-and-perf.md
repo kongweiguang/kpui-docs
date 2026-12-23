@@ -1,12 +1,25 @@
 <!-- @author kongweiguang -->
 # 发行包体积预算、内存账本与 `kpui_bench` 压测门禁
 
-KPUI 将体积、堆内存、空闲唤醒与高刷帧耗时设为**可执行的持续集成硬门禁（Hard Release Gates）**。为了彻底消除统计口径冲突，10,000 节点框架总堆内存按精确字节对齐为 **`1.50 MiB + 768 KiB + 768 KiB = 3.00 MiB`**，并严格区分 Wave-0 最小双槽体积基线 `hello_counter.exe` 与 `WP-15` 全量运行时压力基准 `stress_10k_240hz`。
+KPUI 已将体积、堆内存、空闲唤醒与高刷帧耗时设为**可执行的持续集成硬门禁**。当前 `M2 / WP-15` 基线固定到 `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`；静态 PE、10k 节点总堆、稳态分配与帧延迟均来自 `stress_10k_240hz` 实测。
 
 ::: info 实现状态说明
-- **`Wave-0` 已编译契约基线**：核心定长 ABI 尺寸断言、`kpui_bench`（`--self-test`、`--check-policy`、`--verify-markdown` 含 `rustdoc --test` 代码块编译、`--binary` `.text/.rdata/.pdata` PE 审计、`--json`）以及最小双槽体积基线 `hello_counter.exe`（`dist-size` 剥离符号 PE 约 `109,568 Bytes`）。
-- **`WP-02 / WP-15`（`M1–M5`）引擎实施目标**：`kpui_bench --scenario <name>` 与 `--gate` 运行时工作负载开关、完整 `stress_10k_240hz` 桌面 GPU 压力基准程序、提交+回收全周期分配探针与 240Hz p95 耗时自动阻断。
+- **M1 + M2 已实现**（兼容基线 `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`）；`WP-15` 的 `--scenario`、`--gate`、`stress_10k_240hz` 实测门禁已启用。
+- **PE 实测**：`stress_10k_240hz.exe`（`--profile dist-size --locked`，`desktop,gpu,text-native,kit`）为 `260,096 B`，其中 `.text 204,800 B`、`.rdata 46,080 B`、`.pdata 6,656 B`、`.data 672 B`。
+- **堆与延迟实测**：峰值 `2,270,727 B` = 结构 `1,550,468 B` + 文本缓存 `0 B` + 暂存峰值 `720,259 B`；温态分配 `0`，`p50=0.1 us`、`p95=0.2 us`、`p99=0.2 us`、`p99.9=0.3 us`。
+- **M2 AOT 着色器实测**：D3D11 4 条核心管线共 9 个剥离 `.cso`，合计 `10,680 B`。
+- **仍规划**：WP-07b 三预言机、M3 B+Tree `VirtualIndex` / `TextSession` IME，以及 M5 SIMD CPU / WARP 快路径。
 :::
+
+## WP-15 `stress_10k_240hz` 精确实测结果（SHA `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`）
+
+| 项目 | 精确结果与门限 |
+| --- | --- |
+| 静态 stripped PE `file_bytes` | `260,096 B`（`<= 2,500,000 B`）；`.text = 204,800 B`、`.rdata = 46,080 B`、`.pdata = 6,656 B`、`.data = 672 B` |
+| 动态 `total_heap_bytes` | `2,270,727 B`（`<= 3,145,728 B`）= `structural_bytes 1,550,468 B`（`<= 1,572,864 B`）+ `text_cache 0 B`（`<= 786,432 B`）+ `scratch_bytes / peak_staging_bytes 720,259 B`（`<= 786,432 B`） |
+| 温态分配与采样 | `alloc_count = 0`、`steady_alloc_bytes = 0`、`warmup_frames = 60`、`sample_count = 1000` |
+| 延迟 | `p50 = 0.1 us`、`p95 = 0.2 us`（`<= 1,150 us`）、`p99 = 0.2 us`、`p99_9 = 0.3 us` |
+| D3D11 AOT 着色器 | 4 条核心管线、9 个剥离 `.cso`，合计 `10,680 B`（`< 60 KB`）|
 
 ## 1. 四大生产级硬性门禁总表
 
@@ -21,7 +34,7 @@ KPUI 将体积、堆内存、空闲唤醒与高刷帧耗时设为**可执行的�
 
 常规现代 Rust GUI 空窗动辄 18～45 MB，90% 体积来自三大块：`wgpu + naga` 运行时着色器编译器（~10–14 MB）、`icu4x` 静态 Unicode 断行/归一化大字典（~4–6 MB）、以及 20 层嵌套泛型视图单态化导致的 `.text` 段暴涨。KPUI 从架构源头逐一斩断：
 
-1. **构建期离线 AOT `.cso` 着色器**：`kpui_shader_build` 在 `build.rs` 调用 `D3DCompile(O3)` + `D3DStripShader` 剥离反射表，4 条核心 HLSL 管线总字节码 **< 60 KB**。
+1. **构建期离线 AOT `.cso` 着色器**：`kpui_shader_build` 在 `build.rs` 调用 `D3DCompile(O3)` + `D3DStripShader` 剥离反射表；M2 实测 4 条核心 HLSL 管线的 9 个 `.cso` 合计 **`10,680 B`**（预算 `< 60 KB`）。
 2. **复用 OS 常驻 `DirectWrite`**：`kpui_text_windows` 仅含 ~180 KB 薄 COM 绑定胶水，**0 KB 捆绑字库与 Unicode 大字典**（便携排版器 `kpui_text_portable` 仅在无头测试或显式勾选时参与编译）。
 3. **单态化 `SlotWriter` 与零 Feature 兄弟组件族**：UI 发射函数无泛型返回树；未勾选的 `kpui_dock` / `kpui_data` / `kpui_canvas` 以及外部工具 `kpui_mcp` / `kpui_bench` 在最终 `.exe` 中占 **0 Bytes**。
 4. **发行链接配置**：
@@ -73,8 +86,8 @@ flowchart TD
 | `--check-policy` | `Wave-0` 已实装 | 机械扫描全仓：单 `.rs <= 500 行`、零 `mod.rs`、`@author kongweiguang` 头部、Cargo 元数据零黑名单重依赖、`crates/families/*` 零 `[features]`、MSRV 继承与受控 `unsafe` 模块白名单 |
 | `--verify-markdown <dir>` | `Wave-0` 已实装 | 校验文档站 16×2 双语路由对称性、`llms.txt` 必填元数据头、禁用陈旧标识符拦截，并调用 **`rustdoc --test`** 对未标 `ignore` 的 Rust 代码块执行真实编译与运行验证 |
 | `--binary <path>` | `Wave-0` 已实装 | 解析真实 Stripped PE `.exe` 文件总长及 **`.text` / `.rdata` / `.pdata`** 节体积分布，硬校验体积上限 |
-| `--scenario <name>` | `WP-02 / WP-15` 目标 | 运行单项命名基准负载（如 `stress_10k_anim`, `virtual_1m_splice`, `theme_switch_10k`） |
-| `--gate` | `WP-02 / WP-15` 目标 | 串联 `--check-policy` 与 `stress_10k_240hz` 全量运行时内存（`3.00 MiB`）、稳态零分配、p95 帧耗时与 PE 体积硬门禁 |
+| `--scenario <name>` | `M2 / WP-15` 已实装 | 运行指定命名负载；当前已验收场景为 `stress_10k_240hz` |
+| `--gate` | `M2 / WP-15` 已实装 | 运行策略检查及 `stress_10k_240hz` 总堆、稳态零分配、帧延迟和 PE 门禁 |
 | `--json` | `Wave-0` 已实装 | 输出带 Git 提交、工具链、Profile 与硬件元数据的确定性 JSON 报告 |
 
 ```powershell
@@ -92,9 +105,13 @@ cargo build -p kpui --all-features --locked
 cargo run -p kpui_bench -- --verify-markdown ../kpui-docs/docs
 ; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-# 3. 测量当前 Wave-0 双槽基线 Stripped PE 节分布 (WP-15 合入后切换为 stress_10k_240hz.exe --gate)
-cargo build -p hello_counter --profile dist-size --locked
+# 3. 构建并审计 WP-15 stress_10k_240hz.exe 的 PE 节分布
+cargo build -p stress_10k_240hz --profile dist-size --locked
 ; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-cargo run -p kpui_bench -- --binary target/dist-size/hello_counter.exe --json
+cargo run -p kpui_bench -- --binary target/dist-size/stress_10k_240hz.exe --max-bytes 2500000 --json
+; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+# 4. 运行 WP-15 动态堆与延迟门禁
+cargo run -p kpui_bench --release -- --gate --scenario stress_10k_240hz --json
 ```

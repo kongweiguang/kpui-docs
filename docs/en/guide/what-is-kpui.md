@@ -38,12 +38,21 @@ flowchart LR
 5. **Open-Closed Extension Families & Zero-Screenshot Causal Verification (`KUI001–KUI025`)**:
    - Core crates remain closed while exposing eight open extension families, verified in headless `TestHost` through `KUI001–KUI025` structured `causes` diagnostics and the three independent `KUI015` Equivalence Oracles.
 
-## 3. Three-Repository Ecosystem & Current Status
+## 3. Three-Repository Ecosystem & Implementation Status
 
-| Repository | Responsibility | Engineering Status |
+> **Current M2 implemented baseline**: `M1 + M2` are implemented and pinned to `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`. The workspace has **28 packages** (24 library crates + 2 standalone external CLI tools + 2 example packages: `hello_counter` and `stress_10k_240hz`). Full `WP-07b` three-oracle verification, M3, and M5 work remain on the roadmap.
+
+| WP-15 Measured Gate | Exact Result |
+| --- | --- |
+| `stress_10k_240hz.exe` stripped PE | `260,096 B` (limit `2,500,000 B`); `.text 204,800 B`, `.rdata 46,080 B`, `.pdata 6,656 B`, `.data 672 B` |
+| 10k-node peak heap | `2,270,727 B` (limit `3,145,728 B`) = structural `1,550,468 B` + text cache `0 B` + peak staging `720,259 B` |
+| Warm allocation | `alloc_count = 0`, `steady_alloc_bytes = 0`; `60` warmup frames and `1,000` sampled frames |
+| Frame latency | `p50 = 0.1 us`, `p95 = 0.2 us`, `p99 = 0.2 us`, `p99.9 = 0.3 us` (`p95` limit `<= 1,150 us`) |
+
+| Repository | Responsibility | Current Engineering Status |
 | --- | --- | --- |
-| [`kongweiguang/kpui`](https://github.com/kongweiguang/kpui) | Pure native Rust UI framework (27 workspace packages: 24 library crates + 2 external CLI tools + 1 example; zero editor coupling) | **`v0.1.0-alpha` Contract Baseline ready**; executing `M1–M3 / M5` core runtime milestones |
-| [`kongweiguang/kpui-docs`](https://github.com/kongweiguang/kpui-docs) | Official bilingual VitePress docs (`16 zh-CN + 16 en` routes) & `/llms.txt` reference | Updated and verified in lockstep with `kpui` |
-| [`kongweiguang/kode`](https://github.com/kongweiguang/kode) | Ultra-lightweight open-source code editor & ConPTY workbench consuming KPUI strictly via public seams | Scheduled after `kpui` core acceptance (`M4`) |
+| [`kongweiguang/kpui`](https://github.com/kongweiguang/kpui) | Pure native Rust UI framework (**28 packages: 24 libraries + 2 external CLI tools + 2 examples**; zero editor coupling) | **M2 implemented** at the pinned revision above; `WP-07b` full three-oracle verification, M3 (IME / virtualization / widget families), and M5 (SIMD CPU / WARP / MCP) remain planned |
+| [`kongweiguang/kpui-docs`](https://github.com/kongweiguang/kpui-docs) | Official bilingual VitePress documentation (16 × 2 routes) and `/llms.txt` AI reference | Synced and verified with each `kpui` milestone |
+| [`kongweiguang/kode`](https://github.com/kongweiguang/kode) | Lightweight open-source code editor and ConPTY workbench built on public `kpui` seams | Starts after M5 framework and docs acceptance (M4) |
 
 Next, jump to [Quickstart](/en/guide/quickstart) and [Mental Model: Identity & Phases](/en/guide/mental-model).

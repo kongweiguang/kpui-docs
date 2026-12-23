@@ -40,12 +40,21 @@ flowchart LR
 
 ## 3. 生态分仓战略与实施状态说明
 
+> **当前 M2 实施基线**：`M1 + M2` 已实装并固定到 `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`。工作区共有 **28 个包**（24 个库 Crate + 2 个外部 CLI 工具 + 2 个示例包：`hello_counter`、`stress_10k_240hz`）。`WP-07b` 三预言机、M3 与 M5 功能仍按路线图推进。
+
+| WP-15 实测门禁 | 精确结果 |
+| --- | --- |
+| `stress_10k_240hz.exe` 静态剥离 PE | `260,096 B`（上限 `2,500,000 B`）；`.text 204,800 B`、`.rdata 46,080 B`、`.pdata 6,656 B`、`.data 672 B` |
+| 10k 节点峰值堆 | `2,270,727 B`（上限 `3,145,728 B`）= 结构 `1,550,468 B` + 文本缓存 `0 B` + 暂存峰值 `720,259 B` |
+| 温态分配 | `alloc_count = 0`，`steady_alloc_bytes = 0`；预热 `60` 帧，采样 `1,000` 帧 |
+| 帧延迟 | `p50 = 0.1 us`、`p95 = 0.2 us`、`p99 = 0.2 us`、`p99.9 = 0.3 us`（`p95` 门限 `<= 1,150 us`）|
+
 KPUI 生态由三个职责完全正交的独立开源仓库组成：
 
 | 开源仓库 | 核心职责 | 当前工程状态 |
 | --- | --- | --- |
-| [`kongweiguang/kpui`](https://github.com/kongweiguang/kpui) | 纯粹的高性能 Rust 原生 UI 框架（27 包工作区：24 库 + 2 外部 CLI 工具 + 1 示例，零编辑器业务耦合） | **`v0.1.0-alpha` 契约基线已就绪**，正优先推进 `M1–M3 / M5` 运行时实现 |
-| [`kongweiguang/kpui-docs`](https://github.com/kongweiguang/kpui-docs) | 官方中英双语 VitePress 文档站（16×2 路由完备）与 `/llms.txt` AI 知识库 | 随 `kpui` 各里程碑同步验证更新 |
-| [`kongweiguang/kode`](https://github.com/kongweiguang/kode) | 基于 `kpui` 公开扩展点构建的超轻量开源代码编辑器与 ConPTY 终端工作台 | 待 `kpui` 核心基座（`M0–M3 / M5`）验收后全面铺开（`M4`） |
+| [`kongweiguang/kpui`](https://github.com/kongweiguang/kpui) | 纯粹的高性能 Rust 原生 UI 框架（**28 包：24 库 + 2 外部 CLI 工具 + 2 示例**，零编辑器业务耦合） | **M2 已实现**（锚定上方兼容 SHA）；`WP-07b` 三预言机、M3（IME / 虚拟化 / 组件族）与 M5（SIMD CPU / WARP / MCP）仍规划中 |
+| [`kongweiguang/kpui-docs`](https://github.com/kongweiguang/kpui-docs) | 官方中英双语 VitePress 文档站（16×2 路由）与 `/llms.txt` AI 知识库 | 随 `kpui` 里程碑同步验证更新 |
+| [`kongweiguang/kode`](https://github.com/kongweiguang/kode) | 基于 `kpui` 公开扩展点构建的超轻量开源代码编辑器与 ConPTY 终端工作台 | 待 M5 框架与文档总验收后启动（M4） |
 
 下一步建议直接阅读 [快速开始](/guide/quickstart) 与 [心智模型：身份对账与相位机](/guide/mental-model)。

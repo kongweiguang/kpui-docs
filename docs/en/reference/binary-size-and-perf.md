@@ -1,12 +1,25 @@
 <!-- @author kongweiguang -->
 # Binary Size, Heap Accounting & `kpui_bench` CLI
 
-KPUI treats binary size, resident heap, idle power consumption, and 240Hz frame time as **machine-enforced CI release gates**. To eliminate accounting ambiguity across chapters, the 10,000-node total framework heap budget reconciles to exact byte sub-ledgers (**`1.50 MiB + 768 KiB + 768 KiB = 3.00 MiB`**), and measurements explicitly distinguish the Wave-0 two-slot `hello_counter.exe` PE baseline from the `WP-15` `stress_10k_240hz` full runtime benchmark workload.
+KPUI makes binary size, heap, idle wakeups, and high-refresh frame time **executable CI release gates**. The current `M2 / WP-15` baseline is pinned to `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`; stripped PE, 10k-node heap, warm allocation, and latency figures below are measured from `stress_10k_240hz`.
 
 ::: info Implementation Status
-- **`Wave-0` Compiled Contract Baseline**: Compile-time ABI size assertions, standalone `kpui_bench` (`--self-test`, `--check-policy`, `--verify-markdown` with `rustdoc --test` snippet compilation, `--binary` `.text/.rdata/.pdata` PE section auditing, `--json`), and the two-slot stripped PE baseline `hello_counter.exe` (`~109,568 Bytes` under `dist-size`).
-- **`WP-02 / WP-15` (`M1–M5`) Engine Implementation Target**: `kpui_bench --scenario <name>` and `--gate` runtime workload flags, full `stress_10k_240hz` desktop GPU workload binary, full commit-and-reclamation allocation probes, and 240Hz p95 frame-time enforcement.
+- **M1 + M2 implemented** at compatible revision `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`; the WP-15 `--scenario`, `--gate`, and `stress_10k_240hz` measured gates are active.
+- **Measured PE**: `stress_10k_240hz.exe` (`--profile dist-size --locked`, `desktop,gpu,text-native,kit`) is `260,096 B`, with `.text 204,800 B`, `.rdata 46,080 B`, `.pdata 6,656 B`, and `.data 672 B`.
+- **Measured heap and latency**: peak `2,270,727 B` = structural `1,550,468 B` + text cache `0 B` + peak staging `720,259 B`; warm allocations are `0`; `p50=0.1 us`, `p95=0.2 us`, `p99=0.2 us`, `p99.9=0.3 us`.
+- **Measured M2 AOT shaders**: 4 D3D11 core pipelines across 9 stripped `.cso` blobs total `10,680 B`.
+- **Still planned**: `WP-07b` three-oracle verification, M3 B+Tree `VirtualIndex` / `TextSession` IME, and M5 SIMD CPU / WARP fast path.
 :::
+
+## Exact WP-15 `stress_10k_240hz` Measurements (SHA `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`)
+
+| Measure | Exact Result & Limit |
+| --- | --- |
+| Stripped PE `file_bytes` | `260,096 B` (`<= 2,500,000 B`); `.text = 204,800 B`, `.rdata = 46,080 B`, `.pdata = 6,656 B`, `.data = 672 B` |
+| Dynamic `total_heap_bytes` | `2,270,727 B` (`<= 3,145,728 B`) = `structural_bytes 1,550,468 B` (`<= 1,572,864 B`) + `text_cache 0 B` (`<= 786,432 B`) + `scratch_bytes / peak_staging_bytes 720,259 B` (`<= 786,432 B`) |
+| Warm allocation and samples | `alloc_count = 0`, `steady_alloc_bytes = 0`, `warmup_frames = 60`, `sample_count = 1000` |
+| Latency | `p50 = 0.1 us`, `p95 = 0.2 us` (`<= 1,150 us`), `p99 = 0.2 us`, `p99_9 = 0.3 us` |
+| D3D11 AOT shaders | 4 core pipelines, 9 stripped `.cso` blobs, `10,680 B` total (`< 60 KB`) |
 
 ## 1. Four Hard Production Release Budgets
 
@@ -21,7 +34,7 @@ KPUI treats binary size, resident heap, idle power consumption, and 240Hz frame 
 
 Typical modern Rust GUI hello-world binaries weigh 18–45 MB due to three culprits: `wgpu + naga` runtime shader compilers (~10–14 MB), bundled `icu_*` segmentation/normalization tables (~4–6 MB), and deeply nested generic view trees bloating `.text`. KPUI eliminates all three structurally:
 
-1. **Build-Time AOT `.cso` Shaders**: `kpui_shader_build` invokes `D3DCompile(O3)` + `D3DStripShader` during `build.rs`, shrinking all four core HLSL pipelines below **60 KB** combined.
+1. **Build-Time AOT `.cso` Shaders**: `kpui_shader_build` invokes `D3DCompile(O3)` + `D3DStripShader` during `build.rs`. M2 measured **`10,680 B`** across 9 stripped `.cso` blobs for the four core HLSL pipelines (under the `< 60 KB` budget).
 2. **OS-Resident `DirectWrite` Typography**: `kpui_text_windows` adds ~180 KB of thin COM glue and **`0 KB` of bundled dictionaries or font blobs** (`kpui_text_portable` compiles only for headless tests or explicit portable targets).
 3. **Monomorphic `SlotWriter` & Zero-Feature Families**: UI emitters return `()`, avoiding generic monomorphization explosion; unselected `kpui_dock` / `kpui_data` / `kpui_canvas` crates and external tools (`kpui_bench`, `kpui_mcp`) contribute **`0 Bytes`**.
 4. **Release Linker Discipline**:
@@ -73,8 +86,8 @@ flowchart TD
 | `--check-policy` | Active (`Wave-0`) | Enforces repository guardrails: `<= 500` lines per `.rs` file, zero `mod.rs`, `@author kongweiguang` headers, Cargo metadata banned-dependency denylist, empty `[features]` across `crates/families/*`, MSRV inheritance, and scoped `unsafe` module ownership |
 | `--verify-markdown <dir>` | Active (`Wave-0`) | Audits `16 zh-CN == 16 en` route parity, mandated `llms.txt` headers, absence of stale identifiers, and runs **`rustdoc --test`** to compile and execute unmarked Rust documentation blocks against `libkpui` |
 | `--binary <path>` | Active (`Wave-0`) | Inspects a real stripped PE `.exe` on disk, reporting total byte length and **`.text` / `.rdata` / `.pdata`** section sizes against `--max-bytes` |
-| `--scenario <name>` | Target (`WP-02 / WP-15`) | Executes an isolated named runtime benchmark workload (`stress_10k_anim`, `virtual_1m_splice`, `theme_switch_10k`) |
-| `--gate` | Target (`WP-02 / WP-15`) | Runs `--check-policy` plus full `stress_10k_240hz` runtime heap (`3.00 MiB`), 0 steady-state allocation, 240Hz p95 active CPU, and PE binary size gates |
+| `--scenario <name>` | Active (`M2 / WP-15`) | Runs a named workload; the accepted current scenario is `stress_10k_240hz` |
+| `--gate` | Active (`M2 / WP-15`) | Runs policy checks plus the `stress_10k_240hz` heap, warm zero-allocation, latency, and PE gates |
 | `--json` | Active (`Wave-0`) | Emits deterministic JSON reports with Git revision, toolchain, profile, and hardware metadata |
 
 ```powershell
@@ -92,9 +105,13 @@ cargo build -p kpui --all-features --locked
 cargo run -p kpui_bench -- --verify-markdown ../kpui-docs/docs
 ; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-# 3. Inspect stripped PE sections on the Wave-0 baseline fixture (switches to stress_10k_240hz.exe --gate in WP-15)
-cargo build -p hello_counter --profile dist-size --locked
+# 3. Build and inspect the WP-15 stress_10k_240hz.exe PE sections
+cargo build -p stress_10k_240hz --profile dist-size --locked
 ; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-cargo run -p kpui_bench -- --binary target/dist-size/hello_counter.exe --json
+cargo run -p kpui_bench -- --binary target/dist-size/stress_10k_240hz.exe --max-bytes 2500000 --json
+; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+# 4. Run the WP-15 dynamic heap and latency gate
+cargo run -p kpui_bench --release -- --gate --scenario stress_10k_240hz --json
 ```

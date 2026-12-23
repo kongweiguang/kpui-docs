@@ -4,8 +4,9 @@
 `kpui_layout` adapts C `Clay`'s zero-allocation constraint solving philosophy to cover desktop workbench layouts without importing heavy browser CSS engines (zero `taffy`, zero `stylo`), while remaining open to arbitrary 2D grids and million-row variable-height collections via `LayoutAlgorithm: Debug + Send + Sync + 'static` (`ArrangeCtx::place_child(&mut self, child, rect: Rect<Px>)`) and `RowSource`.
 
 ::: info Implementation Status
-- **`v0.1` Compiled Contract Baseline**: 32-byte `LayoutBox`, 16-byte `LayoutMemo`, `LayoutDeps`, `Sizing` vocabulary, 16-byte `BlockSummary`, cumulative `f64` shared-edge partition snapping, and double-precision `DocPx::to_viewport_local` projection.
-- **`M2–M3` Engine Implementation Target**: Piecewise-linear breakpoint water-filling solver, inline-directory `128..=256` B+Tree `VirtualIndex`, and scheduler-owned bounded row realization.
+- **M1 + M2 implemented** (compatible baseline `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`): the five-pass breakpoint water-filling solver, cumulative `f64` shared-edge snapping, and the layout pipeline in the shared `AppRuntime`.
+- **WP-07a implemented**: `TestHost` and KUI015 Oracle 1; the `WP-29a` scalar reference rasterizer is also available.
+- **M3 remains planned**: dynamic B+Tree `VirtualIndex`, `RowChange`-driven updates, and scheduler-owned virtual row realization. M5 `WP-29b` SIMD CPU and the WARP fast path remain planned.
 :::
 
 ## 1. Five-Pass Solver & Piecewise-Linear Breakpoint Water-Filling
@@ -48,7 +49,7 @@ Anchoring the final child's outer edge to the parent's snapped outer boundary gu
 
 ## 3. Inline-Directory B+Tree Virtualization (`VirtualIndex`)
 
-A static `index / 256` array misaligns sparse overrides on row insertion, while allocating a separate 24-byte parent `BranchEntry` per 16-byte leaf would consume `3,907 × 24 = 93,768 B` for immediate parents alone—exceeding a `< 76 KiB` structural gate. KPUI uses an **inline-directory variable-occupancy B+Tree (`VirtualIndex`)**:
+A static `index / 256` array misaligns sparse overrides on row insertion, while allocating a separate 24-byte parent `BranchEntry` per 16-byte leaf would consume `3,907 × 24 = 93,768 B` for immediate parents alone—exceeding a `< 76 KiB` structural gate. The M3 implementation target uses an **inline-directory variable-occupancy B+Tree (`VirtualIndex`)**:
 
 ```mermaid
 flowchart TD

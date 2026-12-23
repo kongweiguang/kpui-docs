@@ -4,8 +4,10 @@
 `kpui_types` 与 `kpui_kernel` 构成了 KPUI 零第三方依赖的确定性运行时基座。本节详解四大 64 位句柄的防碰撞与防回绕编码、32 字节纯整型 `Slot` 分页池、16 字节代际路由 `ActionBinding`，以及受 `StoreState` 检查点回滚与 `PhaseGuard` 守护的多域事务状态机。
 
 ::: info 实现状态说明
-- **`v0.1` 已编译契约基线**：`ScopeId`、`NodeId`、`NodeKey`、`RowKey(NonZeroU64)`、32 字节 `Slot`、`SlotWriter` + `ScopePayloadBank` 内容判等、16 字节 `ActionBinding` / `PropBinding` 及 `PhaseGuard` 核心记录。
-- **`M1` 引擎实施目标**：`SlotPagePool` 常规页与大块分配器、`StoreState` 多域检查点原子回滚、完整 `ComponentDriver` 七阶段生命周期、`RouteId` 独立代际路由池与多 `Store` 原子快照发布。
+- **M1 + M2 已实现**（兼容基线 `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`）：`SlotPagePool`、`ScopePayloadBank`、`PhaseGuard`、显式 `StoreState` 检查点/回滚、`AppRuntime` 与五阶段布局已进入共享运行时。
+- **M2 已实现**：`DirectWrite` / `PinnedPortable` 共用 `Arc<ParagraphLayout>`，Win32 + DirectComposition 宿主、D3D11 AOT `.cso` 后端及 `WP-29a` `kernel_scalar` 参考光栅器。
+- **WP-07a 已实现**：`TestHost` 与 KUI015 Oracle 1；`WP-15` 已加入 `hello_counter` / `stress_10k_240hz` 和 PE、堆、零分配及延迟门禁。
+- **后续仍规划**：`WP-07b` 三预言机完整校验；M3 的 `TextSession` IME 与 B+Tree `VirtualIndex`；M5 的 `WP-29b` SIMD CPU 和 WARP 快路径。
 :::
 
 ## 1. 四重 64 位身份与防 ABA / 防碰撞契约
@@ -95,9 +97,10 @@ flowchart LR
 
 ## 5. `v0.1` 槽位 ABI 与连带载荷差分验证示例（可直接编译执行）
 
-以下代码直接调用 `kpui::prelude::*` 验证 32 字节 `Slot`、16 字节 `ActionBinding`，以及 `StagedChunk::is_identical_to` 对 `ScopePayloadBank` 动态文本内容的连带比对（防止两帧 `Slot` 字节相同而漏刷屏幕）：
+以下代码通过公开 `ACTION_BINDING_BYTES` 常量验证 32 字节 `Slot` 与内部 16 字节 `ActionBinding` ABI，并检查 `StagedChunk::is_identical_to` 对 `ScopePayloadBank` 动态文本内容的连带比对（防止两帧 `Slot` 字节相同而漏刷屏幕）：
 
 ```rust
+use kpui::kernel::ACTION_BINDING_BYTES;
 use kpui::prelude::*;
 
 const KEY_BAR: NodeKey = NodeKey::from_str("status/bar");
@@ -116,7 +119,7 @@ fn emit_status_chunk(line: u32, col: u32) -> Option<kpui::kernel::StagedChunk> {
 
 fn main() {
     assert_eq!(core::mem::size_of::<Slot>(), 32);
-    assert_eq!(core::mem::size_of::<ActionBinding>(), 16);
+    assert_eq!(ACTION_BINDING_BYTES, 16);
 
     let Some(frame_a) = emit_status_chunk(128, 19) else {
         return;

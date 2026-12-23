@@ -1,9 +1,10 @@
-# KPUI — LLM & AI Coding Agent Reference (/llms.txt)
-version: 0.1.0-contract-v3
+version: 0.1.0-contract-v4
 kpui_docs_version: 0.1.0
-compatible_kpui_rev: e9bf974ec1bb4f4f8c3bc0800017fe5c9862e307
-package_inventory: 27 (24 libraries + 2 tools + 1 example)
-active_milestone_baseline: Wave-0 Contract Freeze
+compatible_kpui_rev: 71dfb3415e6b4089062bad8cbf6e2f806b4713c5
+package_inventory: 28 (24 libraries + 2 tools + 2 examples)
+active_milestone_baseline: M2
+
+# KPUI — LLM & AI Coding Agent Reference (/llms.txt)
 repository: https://github.com/kongweiguang/kpui
 docs_site: https://kongweiguang.github.io/kpui-docs/
 workbench_repo: https://github.com/kongweiguang/kode
@@ -14,16 +15,15 @@ msrv: "1.95"
 KPUI is an ultra-high-performance, ultra-compact (<= 2.5 MB stripped Windows GPU binary, <= 3.00 MiB / 3,145,728 B total 10k-node framework heap), Agent-First native UI framework in Rust.
 
 ## 1. Implementation Status Separation (Read First)
-- Active Milestone Baseline (`Wave-0 Contract Freeze`, `publish = false`, consume via `git = "https://github.com/kongweiguang/kpui", rev = "e9bf974ec1bb4f4f8c3bc0800017fe5c9862e307"` or sibling `path`):
-  - Core ABI records, generational handles, checked constructors, Seam Builder configs, `StoreState` checkpoint/rollback contract, Tier-1 `kpui_style::StyleTable`, `kpui_scene::FramePlan`, damage merger, surface hysteresis, non-`Clone` linear `ResourceLease`, full `SpecChunk` v1 wire records (`40B SpecChunkHeader` + `32B SpecNodeRecordV1` + `16B SpecActionRecordV1`), diagnostic codes `KUI001–KUI025`, and workspace lints.
-  - Run the Wave-0 two-slot stripped PE baseline example via `cargo run -p hello_counter` (~109.6 KB `dist-size` stripped PE baseline, distinct from the `WP-15` `stress_10k_240hz` full runtime benchmark workload).
-- Planned `M1–M5` / `M6` Engine Implementation Targets:
-  - `M1`: `SlotPagePool`, `ScopePayloadBank`, `SlotWriter`, parent-local reconciliation (`ReconcileKey { scope, parent, key }`), transactional `Registry::domain` (`StoreState` checkpoint/rollback & `(DomainId, TopicId)` tracking), typed `ComponentDriver` (`on_props_changed`, `paint_scene`, `ime_cursor_area`).
-  - `M2`: 5-pass piecewise-linear breakpoint water-filling layout (`[min=40, max=10, free] -> [45, 10, 45]`), cumulative `f64` `ScaleFactor::snap_partition_edges` (`floor(v + 0.5)`), `Arc<ParagraphLayout>` (`ParagraphLayout::build_checked`, `Q6` `1/64 px` raster size) across `DirectWrite` & `PinnedPortable`, Win32 + DirectComposition `WS_EX_NOREDIRECTIONBITMAP` host, D3D11 AOT `.cso` pipelines, `WP-29a` scalar reference rasterizer (`kernel_scalar`) preceding `WP-07b` headless `TestHost` & 3 `KUI015` Equivalence Oracles.
-  - `M3`: `TextSession` CJK IME (`ime_session_id` + `CPS_CANCEL`), inline-directory `128..=256` B+Tree `VirtualIndex` (`64,544 B / ~63.0 KiB` complete initial 1M-row B+Tree, `240`-page override pool `255,360 B < 256 KiB`, balanced `257 -> [129, 128]` tail leaves, post-removal `RowChange::Move`), `kpui_base`, `kpui_kit` JSONC themes, generic `kpui_dock` / `kpui_data` / `kpui_canvas`, Windows UIA bridge.
-  - `M5`: `WP-29b` `64x64` L1-tile SIMD CPU backend (`kernel_simd` + Windows DIB), D3D11 WARP occlusion fast-path, `kpui_inspect` + 7-tool `kpui_mcp` sidecar, `WP-15` `stress_10k_240hz` full runtime benchmark gate.
-  - `M4` (downstream repository `kongweiguang/kode`, after `M5` framework & docs acceptance): `kode` editor workbench consuming KPUI solely via public seams.
-  - `M6`: `SpecChunk` v1 out-of-process / Wasm plugin runtime and macOS / Wayland hosts.
+- Active implemented baseline (`M1 + M2`, `publish = false`), pinned to `71dfb3415e6b4089062bad8cbf6e2f806b4713c5` (use this exact Git `rev` or a sibling `path`):
+  - `SlotPagePool`, `ScopePayloadBank`, `PhaseGuard`, explicit `StoreState` checkpoint/rollback, the shared `AppRuntime`, `ThemeTokens`, and the `hello_counter` headless smoke / `--desktop` example.
+  - Five-pass layout; `DirectWrite` and `PinnedPortable` backends sharing `Arc<ParagraphLayout>`; Win32 + DirectComposition host; D3D11 AOT `.cso` backend; `WP-29a` `kernel_scalar` reference rasterizer.
+  - `WP-07a` `TestHost` + KUI015 Oracle 1; `WP-15` `stress_10k_240hz` example and measured PE, heap, zero-allocation, and latency gates.
+- Planned work:
+  - `WP-07b`: full three-oracle `KUI015` verification.
+  - `M3`: `TextSession` IME, B+Tree `VirtualIndex`, `kpui_base`, `kpui_kit` JSONC themes, `kpui_dock` / `kpui_data` / `kpui_canvas`, and UIA.
+  - `M5`: `WP-29b` SIMD CPU backend, WARP fast path, `kpui_inspect`, and `kpui_mcp`.
+  - `M4`: downstream `kode` workbench after framework acceptance; `M6`: out-of-process / Wasm plugins and macOS / Wayland hosts.
 
 ## 2. Complete Bilingual Documentation Route Manifest (16 Routes x 2 Locales = 32 Pages)
 - Guide:
@@ -43,11 +43,11 @@ KPUI is an ultra-high-performance, ultra-compact (<= 2.5 MB stripped Windows GPU
   12. `/extensions/plugin-sandbox` | `/en/extensions/plugin-sandbox` — `40B SpecChunkHeader` + `32B SpecNodeRecordV1` + `16B SpecActionRecordV1` + UTF-8 pool, host `validate_spec_chunk`, `PluginTransport`
 - Testing & Reference:
   13. `/reference/testing-and-linter` | `/en/reference/testing-and-linter` — `TestHost`, `KUI001–KUI025` causal schema, and the 3 `KUI015` Equivalence Oracles (`WP-29a` before `WP-07b`)
-  14. `/reference/binary-size-and-perf` | `/en/reference/binary-size-and-perf` — `<= 2.5 MB` PE budget, `1.50 MiB + 768 KiB + 768 KiB = 3.00 MiB` 10k-node heap breakdown, `kpui_bench` CLI flags
-  15. `/reference/crates-and-features` | `/en/reference/crates-and-features` — All 27 workspace packages (24 library crates + 2 CLI tools + 1 example) and 12 feature flags
+  14. `/reference/binary-size-and-perf` | `/en/reference/binary-size-and-perf` — Exact M2/WP-15 PE (`260,096 B`), heap (`2,270,727 B`), zero-allocation and latency measurements; AOT shader size and `kpui_bench` gates
+  15. `/reference/crates-and-features` | `/en/reference/crates-and-features` — All 28 workspace packages (24 library crates + 2 CLI tools + 2 examples: `hello_counter`, `stress_10k_240hz`) and 12 feature flags
   16. `/reference/changelog` | `/en/reference/changelog` — SemVer `0.minor.patch` compatibility policy and pinned revision notes
 
-## 3. Workspace Package Inventory (27 Packages = 24 Library Crates + 2 CLI Tools + 1 Example)
+## 3. Workspace Package Inventory (28 Packages = 24 Library Crates + 2 CLI Tools + 2 Examples)
 - Tier-0 Primitives (1): `kpui_types` (`ScopeId`, `NodeId`, `NodeKey`, `RowKey(NonZeroU64)`, `RouteId`, `StyleId`, `DirtyFlags`, `GlyphCacheId`, `ScaleFactor`)
 - Tier-1 Shared Contracts (6): `kpui_style` (`StyleTable`, `Palette`, `ColorVal`, variants), `kpui_kernel` (`Slot`, `StoreState`, `ComponentDriver`), `kpui_text` (`TextBackend`, `ParagraphLayout`), `kpui_platform` (`PlatformHost`, `PlatformPopupHost`), `kpui_diagnostics` (`DiagCode`), `kpui_ext` (`SpecChunkHeader`, `SpecNodeRecordV1`, `SpecActionRecordV1`, `validate_spec_chunk`, `PluginTransport`)
 - Tier-2 Engine & Abstract Seams (5): `kpui_layout` (`LayoutAlgorithm`, `VirtualIndex`), `kpui_scene` (`SceneStore`, `RenderOp`, `BoundsTree`, `DamageRect`, `FramePlan`), `kpui_render` (`RenderBackend`, `GpuResourceLedger`, non-`Clone` `ResourceLease`, `CanvasPainter`, `RenderPass`, `ExternalSurface`), `kpui_shader_build`, `kpui_base`
@@ -55,7 +55,7 @@ KPUI is an ultra-high-performance, ultra-compact (<= 2.5 MB stripped Windows GPU
 - Tier-4 Zero-Feature Generic Widget Families (3): `kpui_dock`, `kpui_data`, `kpui_canvas` (MUST NOT declare internal Cargo `[features]`)
 - Tier-5 Facade, Inspection & Testing (3): `kpui`, `kpui_inspect`, `kpui_test`
 - External Standalone CLI Tools (2, never linked into runtime): `kpui_bench`, `kpui_mcp`
-- Workspace Example Package (1): `hello_counter` (`WP-15` adds `stress_10k_240hz`)
+- Workspace Example Packages (2): `hello_counter` (headless smoke and optional `--desktop` launch), `stress_10k_240hz` (WP-15 10k-node benchmark fixture)
 - `kpui` Facade Cargo Features (12): `desktop`, `gpu`, `cpu`, `text-native`, `text-portable`, `kit`, `dock`, `data`, `canvas`, `ext`, `diagnostics`, `inspect` (`default = ["desktop", "gpu", "text-native", "kit"]`).
 
 ## 4. The 8 Canonical Open Extension Families (Frozen OCP Signatures)

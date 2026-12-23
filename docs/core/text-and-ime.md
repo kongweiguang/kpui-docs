@@ -4,8 +4,9 @@
 文字塑形与中日韩（CJK）输入法是原生桌面框架品质的分水岭，同时也是二进制体积失控的重灾区（捆绑全套 `icu_*` 静态断行与归一化大字典动辄增加 4～6 MB）。KPUI 通过 `TextBackend: Debug + Send + Sync + 'static` 双轨策略、`ParagraphLayout::build_checked` 不可变单一事实源与工业级 `TextSession` 状态机实现了零字典膨胀与零像素毛刺。
 
 ::: info 实现状态说明
-- **`v0.1` 已编译契约基线**：`TextProfile`、`ParagraphMetrics` 派生摘要、`TextBackend` 并发安全契约、`ParagraphLayout::build_checked` 公开受检构造器、`Q6`（`1/64 px`）物理光栅字号以及 UTF-16 安全边界校验辅助函数。
-- **`M2–M3` 引擎实施目标**：返回完整 `Arc<ParagraphLayout>`（含富文本跨度 `TextSpanStyle`、双向光标亲和力映射与 `GlyphCacheId`）的 `DirectWrite` / `PinnedPortable` 后端、六级双账本有界缓存及 `TextSession` 中文 IME 事务机。
+- **M1 + M2 已实现**（兼容基线 `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`）：`DirectWrite` 与 `PinnedPortable` 后端已共享 `Arc<ParagraphLayout>`，并纳入共享运行时布局与场景流程。
+- **WP-07a 已实现**：`TestHost` 与 KUI015 Oracle 1；`WP-29a` 标量参考光栅器已就绪。
+- **M3 仍规划**：`TextSession` 中文 IME 会话、`ime_session_id` 事务机及相关原生同步快照；`WP-07b` 三预言机完整校验仍待实施。
 :::
 
 ## 1. `TextBackend` 双轨排版策略与并发契约
@@ -65,7 +66,7 @@ flowchart TD
 
 ## 3. 生产级中文 IME 会话：`TextSession`、选区恢复与 `ime_session_id`
 
-`kpui_text::TextSession` 在内核级统一收口中文输入法在选区替换、中途取消、失焦切换与同步坐标查询上的边界情况（异常区间或陈旧会话上报 `KUI022`）：
+M3 规划中的 `kpui_text::TextSession` 将在内核级统一收口中文输入法在选区替换、中途取消、失焦切换与同步坐标查询上的边界情况（异常区间或陈旧会话上报 `KUI022`）：
 
 1. **带文档版本的 UTF-16 <-> UTF-8 校验与字素簇导航**：
    - 跨 Win32 TSF/IMM32 边界传入的 UTF-16 区间先核对文档 `Revision` 并拒绝分裂高低代理对；方向键按完整扩展字素簇（如 25 字节 ZWJ Emoji 一步跨过）移动。

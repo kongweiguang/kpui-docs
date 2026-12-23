@@ -3,7 +3,7 @@ layout: home
 hero:
   name: KPUI
   text: Ultra-Fast, 2.5 MB Agent-First Native Rust UI Framework
-  tagline: "Zero human-sugar tax, zero wgpu/ICU bloat: monomorphic 32B paged slot tables, Direct3D 11 AOT shaders, dynamic B+Tree million-row virtualization, and zero-screenshot causal linting."
+  tagline: "M2 measurements deliver 32B paged slots, five-pass layout, DirectWrite / PinnedPortable typography, and Direct3D 11 AOT; million-row B+Tree virtualization remains an M3 target."
   image:
     src: /kpui-icon.svg
     alt: KPUI icon
@@ -23,28 +23,28 @@ hero:
 features:
   - icon: ⚡
     title: Work Proportional to Visual Delta
-    details: 64 KiB paged SlotPagePool + ScopePayloadBank + LayoutDeps firewalls + retained RenderChunks keep 240Hz animations at 0 steady allocations and p95 <= 1.15 ms beside 10,000 static nodes.
+    details: "`SlotPagePool` + `ScopePayloadBank` + `AppRuntime` measured 0 warm allocations in the WP-15 fixture; `p95 = 0.2 us` beside 10,000 nodes."
   - icon: 📦
     title: Windows GPU Binaries <= 2.5 MB
-    details: Zero wgpu, naga, winit, tokio, serde, or bundled ICU blobs in core. Build-time AOT .cso HLSL shaders meet OS-resident DirectWrite typography.
+    details: "M2 `stress_10k_240hz.exe` stripped PE measured 260,096 B (2,500,000 B limit); core excludes wgpu, naga, winit, tokio, serde, and bundled ICU dictionaries."
   - icon: 🤖
     title: 100% Agent-First Monomorphic Core
     details: Zero 'a lifetime viruses, zero deep generic return trees, zero per-row Box<dyn Fn> closures, and an Idle + 7-phase scheduler eliminating RefCell borrow panics.
   - icon: 📐
-    title: ~61 KiB Leaf Summaries for 1,000,000 Rows
-    details: Inline-directory B+Tree VirtualIndex (62,512 B leaf summaries / 64,544 B complete initial tree) + DocPx(f64) projection + cumulative f64 shared-edge DPI snapping past 30M pixels.
+    title: "Planned for M3: Dynamic Million-Row B+Tree Virtualization"
+    details: "The planned `VirtualIndex` uses an inline-directory B+Tree (64,544 B initial 1M-row tree budget); M2 implements five-pass layout and cumulative f64 shared-edge snapping."
   - icon: 🧩
     title: Strict SOLID & 8 Extension Families
     details: Closed kernel paired with eight open extension families (ComponentDriver, LayoutAlgorithm, CanvasPainter, RenderPass, PluginTransport + host validate_spec_chunk).
   - icon: 🔍
-    title: Causal Linter (KUI001-025) & 3 Oracles
-    details: Headless TestHost, three independent KUI015 Equivalence Oracles, and #[track_caller] structured causes pinpoint clipped ink and stale caches in milliseconds.
+    title: TestHost Oracle 1 Implemented; Three Oracles Planned
+    details: "`WP-07a` provides `TestHost` and KUI015 Oracle 1; full three-oracle `WP-07b` acceptance remains pending."
 ---
 
 <!-- @author kongweiguang -->
 
-::: info Current Project Status: `Wave-0` Contract Freeze Baseline (`v0.1.0-alpha`) vs `M1–M6` Roadmap
-`kpui` is currently at the **`Wave-0` Contract & Guardrail Baseline** (pinned compatible revision `e9bf974ec1bb4f4f8c3bc0800017fe5c9862e307`: 27-package acyclic workspace, fixed-size ABI records, Tier-1 `kpui_style`, checked generational handles, and `kpui_bench` verifiers compile today via pinned Git `rev` or sibling `path` dependencies while `publish = false`). Full runtime execution advances sequentially through **`M1` (Kernel & Transactions) → `M2` (Layout, Typography, D3D11, `WP-29a` Scalar Reference & `WP-07b` TestHost) → `M3` (IME, Virtualization & Widget Families) → `M5` (`WP-29b` SIMD CPU, WARP, MCP & Framework Acceptance)** prior to the standalone [Kode Workbench](https://github.com/kongweiguang/kode) (`M4`).
+::: info Current Project Status: M2 Implemented Baseline (`v0.1.0-alpha`) & Roadmap
+`M1 + M2` are implemented at compatible revision `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`. The workspace has **28 packages** (24 libraries + 2 tools + `hello_counter` / `stress_10k_240hz`). WP-15 measured `stress_10k_240hz.exe` at `260,096 B`, peak heap at `2,270,727 B`, warm `alloc_count = 0`, and `p95 = 0.2 us`. Full three-oracle `WP-07b`, M3 (IME / B+Tree / widget families), and M5 (SIMD CPU / WARP / MCP) remain planned; M4 Kode starts after M5 acceptance.
 :::
 
 ## Navigate All 16 Core Chapters
@@ -60,4 +60,4 @@ features:
 | Learn `Arc<ParagraphLayout>` SSOT, `GlyphCacheId`, and CJK IME selection preservation | [Dual-Profile Text & CJK IME](/en/core/text-and-ime) |
 | Inspect logical `RetainedGlyph` page pinning, `RenderOp` barriers, and DComp presentation | [Retained Scene, D3D11 AOT & CPU](/en/core/scene-and-rendering) |
 | Explore the 8 Open Extension Families, Tier-1 `kpui_style`, AOT shaders, and 40B `SpecChunk` v1 | [8 Extension Families](/en/extensions/overview) · [Style, Base & Kit](/en/extensions/headless-base-and-kit) · [Canvas & Shaders](/en/extensions/custom-canvas-and-shaders) · [Plugin Sandbox](/en/extensions/plugin-sandbox) |
-| Reference `KUI001–KUI025`, the 3 `KUI015` Oracles, heap buckets, `kpui_bench`, and all 27 packages | [TestHost & Linter](/en/reference/testing-and-linter) · [Binary Size & Bench CLI](/en/reference/binary-size-and-perf) · [Crates & Features](/en/reference/crates-and-features) · [Changelog](/en/reference/changelog) |
+| Reference `KUI001–KUI025`, WP-07a Oracle 1, measured heap and PE gates, `kpui_bench`, and all 28 packages | [TestHost & Linter](/en/reference/testing-and-linter) · [Binary Size & Bench CLI](/en/reference/binary-size-and-perf) · [Crates & Features](/en/reference/crates-and-features) · [Changelog](/en/reference/changelog) |

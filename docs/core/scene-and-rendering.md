@@ -4,8 +4,9 @@
 `kpui_scene`、`kpui_render`、`kpui_hal_d3d11` 与 `kpui_renderer_cpu` 构成了零 `wgpu/naga` 依赖的高吞吐渲染后端，在保证 4K 240Hz 极低延迟与 `<= 2.5 MB` 发行包的同时，从协议层根除了驻留字形陈旧 UV、帧准备中途图集页互踢、跨透明层乱序合批与交换链部分重绘花屏四大图形顽疾。
 
 ::: info 实现状态说明
-- **`v0.1` 已编译契约基线**：`kpui_scene::FramePlan`、48B `QuadInstance`、32B GPU `GlyphInstance`、`DamageRect` `i128` 宽整型无重叠合并器、`GpuResourceLedger` 与禁止 `Clone` 的线性 `ResourceLease`、`ShaderTarget`、WARP 适配器识别与 `64×64` CPU 瓦片常量。
-- **`M2–M3 / M5` 引擎实施目标**：逻辑 `RetainedGlyph` 与逐页即时图集钉住、`RenderOp` 合成屏障与组透明度隔离层、D3D11 4 条 AOT `.cso` 管线、`WS_EX_NOREDIRECTIONBITMAP` + `FLIP_SEQUENTIAL` `needs_full_present` 呈现会话、`WP-29a` 标量参考光栅器（支撑 `WP-07b` 预言机 3）与 `WP-29b` AVX2/NEON SIMD 光栅内核。
+- **M1 + M2 已实现**（兼容基线 `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`）：共享运行时与 `FramePlan`、逻辑驻留渲染流程、`RenderOp` 屏障、Win32 + DirectComposition 呈现宿主、D3D11 4 条 AOT `.cso` 管线，以及 `WP-29a` `kernel_scalar` 标量参考光栅器。
+- **WP-07a 已实现**：`TestHost` 与 KUI015 Oracle 1；完整三预言机 `WP-07b` 仍规划中。
+- **M5 仍规划**：`WP-29b` `64×64` SIMD CPU 后端与 WARP 遮挡快路径。当前 M2 D3D11 基线没有包含该 WARP 优化路径。
 :::
 
 ## 1. `kpui_scene::FramePlan`、逻辑 `RetainedGlyph` 与逐页即时钉住协议
@@ -48,5 +49,5 @@ flowchart LR
 ## 4. 三阶自适应滚动、D3D11 AOT 与参考优先 CPU 光栅（`WP-29a -> WP-07b -> WP-29b`）
 
 1. **三阶自适应滚动**：① 小面板 `TransformOnly` 纯改矩阵；② 编辑器与百万行列表主力 `RetainedCommandReplay` + 滚轮期 120ms `HoverFreeze`（冻结悬停重绘但实时同步命中矩阵）；③ `> 2,000` 复杂矢量路径画布按需升降级 `512×512` `RasterTiles`（全局上限 `16 MiB`）。
-2. **D3D11 AOT 管线与保守 `OpaqueCore` 剔除**：`kpui_shader_build` 离线编译剥离 `AnalyticQuad`、`MonoGlyph`、`ColorSprite`、`LayerComposite` 四条 `.cso` 管线（总计 `< 60 KB`）；识别 `0x1414:0x8c` WARP 软件显卡开启向内缩进 `R_max + 1px` 的保守 `OpaqueCore` 遮挡剔除。
-3. **参考优先的 `64×64` L1-Tile CPU 后端（消除验收环）**：CPU 渲染包拆分为两阶段推进——先在 **`WP-29a`** 交付 100% Safe Rust 的七步预乘 sRGB 标量参考光栅器 **`kernel_scalar`**，作为 `WP-07b`（`KUI015` 预言机 3）的唯一像素真值基准；再在 **`WP-29b`** 实现 `64 × 64 × 4B = 16 KiB` 常驻 L1 的 AVX2/NEON `kernel_simd` 与 Windows DIB 呈现加速，确保每一条 SIMD 优化从诞生首日即受标量预言机逐像素约束。
+2. **D3D11 AOT 管线与计划中的 WARP `OpaqueCore` 剔除**：M2 已实现 `kpui_shader_build` 离线编译的 `AnalyticQuad`、`MonoGlyph`、`ColorSprite`、`LayerComposite` 四条 `.cso` 管线；M5 仍计划识别 WARP 软件显卡并开启向内缩进 `R_max + 1px` 的保守遮挡剔除。
+3. **M2 参考优先的 `64×64` L1-Tile CPU 真值基座**：M2 先交付 100% Safe Rust 的七步预乘 sRGB 标量参考光栅器 **`WP-29a` `kernel_scalar`**，作为后续 `WP-07b` KUI015 Oracle 3 的像素真值基准；M5 再规划 `WP-29b` `64 × 64 × 4B = 16 KiB` 常驻 L1 的 AVX2/NEON `kernel_simd` 与 Windows DIB 加速。

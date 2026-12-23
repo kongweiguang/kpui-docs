@@ -13,7 +13,7 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  KPUI_COMPAT_REF: ${{ vars.KPUI_COMPAT_REF || 'e9bf974ec1bb4f4f8c3bc0800017fe5c9862e307' }}
+  KPUI_COMPAT_REF: ${{ vars.KPUI_COMPAT_REF || '71dfb3415e6b4089062bad8cbf6e2f806b4713c5' }}
 
 jobs:
   verify-docs:
@@ -101,4 +101,4 @@ jobs:
 
       - name: Verify Markdown contracts and compile unmarked Rust snippets with kpui_bench
         working-directory: kpui
-        run: cargo run -p kpui_bench -- --verify-markdown ../kpui-docs/docs
+        run: cargo run -p kpui_bench --features kpui/cpu,kpui/text-portable,kpui/kit,kpui/dock,kpui/data,kpui/canvas,kpui/ext,kpui/diagnostics,kpui/inspect -- --verify-markdown ../kpui-docs/docs

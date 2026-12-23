@@ -1,11 +1,12 @@
 <!-- @author kongweiguang -->
 # 模块矩阵、Feature 选配与工作区拓扑
 
-`kpui` 工作区严格由 **27 个独立包（Packages）** 组成：**24 个职责单一的库 Crate**（含 Tier-1 共享样式层 `kpui_style`）、**2 个绝不被运行时链接的外部独立 CLI 工具**（`kpui_bench` 与 `kpui_mcp`），以及 **1 个工作区示例应用包**（`hello_counter`，`WP-15` 新增全量压力基准 `stress_10k_240hz`）。
+`kpui` 工作区严格由 **28 个独立包（Packages）** 组成：**24 个职责单一的库 Crate**（含 Tier-1 共享样式层 `kpui_style`）、**2 个独立 CLI 工具**（`kpui_bench` 与 `kpui_mcp`），以及 **2 个工作区示例包**（`hello_counter` 与 `stress_10k_240hz`）。
 
 ::: info 实现状态说明
-- **`Wave-0` 已编译契约基线**：与 `Cargo.toml` 严格对齐的无环模块依赖拓扑、核心 ABI 类型、Seam Builder 配置、`kpui_scene::FramePlan`、Tier-1 样式表与特性裁剪开关。
-- **`M1–M6` 引擎实施目标**：按里程碑增量填充各子包运行时实现；具体产品级应用（如 [Kode](https://github.com/kongweiguang/kode) 开源工作台）位于独立仓库，绝不混入 `kpui` 核心工作区。
+- **M1 + M2 已实现**并锚定兼容提交 `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`；WP-15 已增加第二个示例包并验证 PE、堆、稳态零分配和延迟门禁。
+- `WP-07b` 三预言机、M3（IME、B+Tree 虚拟化、组件族）与 M5（SIMD CPU、WARP、检查工具）仍按路线图规划。
+- `kode` 应用业务仍位于独立仓库，按 M4 在框架总验收后启动。
 :::
 
 ## 1. 无环分层依赖图（与 `Cargo.toml` 1:1 严格一致）
@@ -74,7 +75,7 @@ flowchart TD
     TST --> CPU
 ```
 
-## 2. 全工作区 27 个包权威清单（24 库 + 2 工具 + 1 示例）
+## 2. 全工作区 28 个包权威清单（24 库 + 2 工具 + 2 示例）
 
 ### A. 24 个核心与扩展库 Crate（`crates/`）
 
@@ -105,13 +106,14 @@ flowchart TD
 | 23 | `kpui_inspect` | Tier-5 联调桥 | 仅在 `feature = "inspect"` 开启时编译的受鉴权本地回环调试管道（生产包 0 字节） |
 | 24 | `kpui_test` | Tier-7 测试宿主 | 无头确定性 `TestHost`、手动逻辑时钟、`Budget` 性能断言与三大独立 `KUI015` 等价预言机（`WP-07b`） |
 
-### B. 2 个外部独立 CLI 工具（`tools/`）与 1 个示例包（`examples/`）
+### B. 2 个独立 CLI 工具（`tools/`）与 2 个示例包（`examples/`）
 
 | # | 包路径与名称 | 产物类型 | 核心用途 |
 | --- | --- | --- | --- |
 | 25 | `tools/kpui_bench` (`kpui_bench`) | 外部独立二进制 | ABI 自检、代码规范审计（`--check-policy`）、文档与 `rustdoc --test` 核验（`--verify-markdown`）、PE 体积与 240Hz 门禁 |
 | 26 | `tools/kpui_mcp` (`kpui_mcp`) | 外部独立二进制 | 面向 AI Agent 的 7 工具 MCP stdio 侧车服务端（连接开启 `inspect` 的本地调试会话） |
-| 27 | `examples/hello_counter` (`hello_counter`) | 工作区示例包 | Wave-0 最小双槽窗口与槽位契约基线，通过 **`cargo run -p hello_counter`** 运行（`WP-15` 新增 `stress_10k_240hz`） |
+| 27 | `examples/hello_counter` (`hello_counter`) | 工作区示例包 | M1 + M2 无头冒烟与可选 `--desktop` 计数器，通过 **`cargo run -p hello_counter`** 运行 |
+| 28 | `examples/stress_10k_240hz` (`stress_10k_240hz`) | 工作区示例包 | WP-15 的 10k 节点运行时压力夹具，通过 **`cargo run -p stress_10k_240hz`** 运行 |
 
 ## 3. `kpui` 门面 12 项 Cargo Feature 选配矩阵
 

@@ -4,8 +4,9 @@
 Typography and CJK Input Method Editors (IMEs) separate toy toolkits from production desktop software—and frequently add 4–6 MB of binary bloat when frameworks bundle static `icu_*` segmentation and normalization dictionaries. KPUI achieves zero dictionary bloat and subpixel fidelity through `TextBackend: Debug + Send + Sync + 'static`, `ParagraphLayout::build_checked`, and the transactional `TextSession` IME state machine.
 
 ::: info Implementation Status
-- **`v0.1` Compiled Contract Baseline**: `TextProfile`, derived `ParagraphMetrics` summary, thread-safe `TextBackend` seam (`supports_background_shaping`), `ParagraphLayout::build_checked`, `Q6` (`1/64 px`) raster precision, and UTF-16 scalar boundary validation helpers.
-- **`M2–M3` Engine Implementation Target**: Full `Arc<ParagraphLayout>` shaping (`TextSpanStyle`, bidi caret affinity maps, `GlyphCacheId`) across `DirectWrite` and `PinnedPortable`, 6-tier dual-ledger byte-bounded caches, and the `TextSession` IME engine.
+- **M1 + M2 implemented** (compatible baseline `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`): `DirectWrite` and `PinnedPortable` share `Arc<ParagraphLayout>` across the runtime's layout and scene pipeline.
+- **WP-07a implemented**: `TestHost` and KUI015 Oracle 1; the `WP-29a` scalar reference rasterizer is available.
+- **M3 remains planned**: the `TextSession` CJK IME transaction engine, `ime_session_id` handling, and related native synchronous snapshots; full three-oracle `WP-07b` verification is also pending.
 :::
 
 ## 1. Dual-Profile `TextBackend` Strategy & Concurrency Contract
@@ -65,7 +66,7 @@ flowchart TD
 
 ## 3. Production CJK IME `TextSession`: Selection Recovery & `ime_session_id`
 
-`kpui_text::TextSession` centralizes Unicode editing and CJK composition edge cases (reporting malformed ranges or stale sessions as `KUI022`):
+The M3 `kpui_text::TextSession` target will centralize Unicode editing and CJK composition edge cases (reporting malformed ranges or stale sessions as `KUI022`):
 
 1. **Revision-Checked UTF-16 <-> UTF-8 & Grapheme Navigation**:
    - Validates incoming Win32 TSF/IMM32 UTF-16 ranges against document `Revision`, rejects split surrogate pairs, and steps cursor navigation across complete extended grapheme clusters (such as 25-byte ZWJ emoji sequences).

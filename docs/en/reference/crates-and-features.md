@@ -1,11 +1,12 @@
 <!-- @author kongweiguang -->
 # Crate Matrix & Feature Flags
 
-The `kpui` Cargo workspace contains **27 packages**: **24 focused library crates** (including Tier-1 `kpui_style`), **2 standalone external CLI tools** (`kpui_bench` and `kpui_mcp`) that are never linked into runtime binaries, and **1 workspace example application** (`hello_counter`, joined in `WP-15` by the full `stress_10k_240hz` runtime benchmark).
+The `kpui` Cargo workspace contains **28 packages**: **24 focused library crates** (including Tier-1 `kpui_style`), **2 standalone CLI tools** (`kpui_bench` and `kpui_mcp`), and **2 workspace example packages** (`hello_counter` and `stress_10k_240hz`).
 
 ::: info Implementation Status
-- **`Wave-0` Compiled Contract Baseline**: Cargo-exact acyclic dependency graph, fixed-size ABI types, Seam Builder configurations, `kpui_scene::FramePlan`, Tier-1 style architecture, and optional feature wiring.
-- **`M1–M6` Engine Implementation Target**: Incremental runtime implementation across milestones. Application-level domains (such as the [Kode](https://github.com/kongweiguang/kode) editor workbench) live in separate repositories consuming `kpui` strictly via public seams.
+- **M1 + M2 are implemented** and pinned to compatible revision `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`; WP-15 added the second example package and verified the PE, heap, warm zero-allocation, and latency gates.
+- Full three-oracle `WP-07b`, M3 (IME, B+Tree virtualization, widget families), and M5 (SIMD CPU, WARP, inspection tools) remain planned.
+- `kode` application functionality remains in its separate repository and starts at M4 after framework acceptance.
 :::
 
 ## 1. Acyclic Layered Dependency Graph (1:1 with `Cargo.toml`)
@@ -74,7 +75,7 @@ flowchart TD
     TST --> CPU
 ```
 
-## 2. Complete 27-Package Workspace Inventory (24 Libraries + 2 Tools + 1 Example)
+## 2. Complete 28-Package Workspace Inventory (24 Libraries + 2 Tools + 2 Examples)
 
 ### A. 24 Library Crates (`crates/`)
 
@@ -105,13 +106,14 @@ flowchart TD
 | 23 | `kpui_inspect` | Tier-5 Inspector | Authenticated local loopback inspection bridge compiled exclusively under `feature = "inspect"` (`0 B` in production) |
 | 24 | `kpui_test` | Tier-7 Test Host | Headless deterministic `TestHost`, manual clock, `Budget` gates, and the 3 `KUI015` Equivalence Oracles (`WP-07b`) |
 
-### B. 2 Standalone External CLI Tools (`tools/`) & 1 Example (`examples/`)
+### B. 2 Standalone CLI Tools (`tools/`) & 2 Examples (`examples/`)
 
 | # | Package Path & Name | Target Kind | Purpose |
 | --- | --- | --- | --- |
 | 25 | `tools/kpui_bench` (`kpui_bench`) | External CLI binary | ABI self-test, workspace policy audit (`--check-policy`), docs & `rustdoc --test` verification (`--verify-markdown`), PE size & 240Hz gates |
 | 26 | `tools/kpui_mcp` (`kpui_mcp`) | External CLI binary | 7-tool stdio Model Context Protocol sidecar server connecting to dev builds compiled with `inspect` |
-| 27 | `examples/hello_counter` (`hello_counter`) | Workspace example package | Wave-0 minimal two-slot window config and 32-byte `Slot` baseline via **`cargo run -p hello_counter`** (`WP-15` adds `stress_10k_240hz`) |
+| 27 | `examples/hello_counter` (`hello_counter`) | Workspace example package | M1 + M2 headless smoke and optional `--desktop` counter, run with **`cargo run -p hello_counter`** |
+| 28 | `examples/stress_10k_240hz` (`stress_10k_240hz`) | Workspace example package | WP-15 10k-node runtime stress fixture, run with **`cargo run -p stress_10k_240hz`** |
 
 ## 3. All 12 Cargo Feature Flags on the `kpui` Facade
 

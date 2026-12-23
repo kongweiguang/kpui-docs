@@ -3,8 +3,8 @@
 
 This guide shows how to run KPUI's workspace example package, declare `kpui` via Git or sibling path dependencies prior to crates.io publication, and write idiomatic KPUI code with **zero `'a` lifetimes, zero nested generic views, and zero fallible panic helpers**.
 
-::: info Pre-Publication Channel (`0.1.0-alpha` Contract Baseline)
-Until `M1–M3` runtime acceptance and all three `KUI015` Equivalence Oracles are certified, the `kpui` workspace sets `publish = false`. Depend on `kpui` via its **GitHub repository** or a **sibling local `path`** as shown below.
+::: info Pre-Publication Channel (`0.1.0-alpha`, M2 Compatibility Baseline)
+The current compatible baseline includes `M1 + M2`. The workspace remains `publish = false` until the planned `WP-07b`, `M3`, and `M5` acceptance work completes. Use the pinned Git `rev` or sibling `path` dependency below. Exact compatible revision: `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`.
 :::
 
 ## 1. Prerequisites & Running the Workspace Demo
@@ -18,15 +18,27 @@ Clone the repository and run the `hello_counter` workspace member package (`hell
 git clone https://github.com/kongweiguang/kpui.git
 cd kpui
 
-# Run the standalone workspace example package
+# Run the headless smoke example
 cargo run -p hello_counter
 ; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-# Execute workspace contract unit tests and ABI self-checks
+# Launch the native desktop window on Windows
+cargo run -p hello_counter -- --desktop
+; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+# Run the 10k-node stress example and measured gate
+cargo run -p stress_10k_240hz
+; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+cargo run -p kpui_bench --release -- --gate --scenario stress_10k_240hz --json
+; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+# Run workspace headless contract tests and the benchmark self-test
 cargo test --workspace
 ; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 cargo run -p kpui_bench -- --self-test
+; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 ```
 
 ## 2. Adding `kpui` to `Cargo.toml`
@@ -35,7 +47,7 @@ cargo run -p kpui_bench -- --self-test
 
 ```toml
 [dependencies]
-kpui = { git = "https://github.com/kongweiguang/kpui.git", rev = "e9bf974ec1bb4f4f8c3bc0800017fe5c9862e307", package = "kpui", default-features = false, features = [
+kpui = { git = "https://github.com/kongweiguang/kpui.git", rev = "71dfb3415e6b4089062bad8cbf6e2f806b4713c5", package = "kpui", default-features = false, features = [
     "desktop",
     "gpu",
     "text-native",
@@ -43,7 +55,7 @@ kpui = { git = "https://github.com/kongweiguang/kpui.git", rev = "e9bf974ec1bb4f
 ] }
 
 [dev-dependencies]
-kpui_test = { git = "https://github.com/kongweiguang/kpui.git", rev = "e9bf974ec1bb4f4f8c3bc0800017fe5c9862e307", package = "kpui_test" }
+kpui_test = { git = "https://github.com/kongweiguang/kpui.git", rev = "71dfb3415e6b4089062bad8cbf6e2f806b4713c5", package = "kpui_test" }
 ```
 
 ### Option B: Sibling Checkout `path` Dependency
@@ -107,56 +119,106 @@ fn main() {
 
 > Note: Shared style interning is canonically owned by zero-dependency Tier-1 `kpui_style` (`kpui::style::StyleTable`), while `kpui_kit` layers `ThemeTokens` and desktop controls atop it.
 
-## 4. Example B: `M1–M3` Transactional Counter Target (Runtime Blueprint)
+## 4. Example B: Implemented M1 + M2 Headless Transactional Counter
 
-Once the `M1–M2` runtime scheduler is wired, interactive views preserve the exact same **lifetime-free plain-function signature and 16-byte `ActionBinding { route: RouteId, payload: u64 }` routing**:
+This compiling example follows the current `hello_counter` runtime flow. It uses the shared `AppRuntime`, `ThemeTokens`, typed `Route<i64>`, and `ValueState<i64>`. The checked Rust block runs only with `HeadlessHost` and does not depend on any Windows module.
 
-```rust ignore
-// [M1-M3 Engine Implementation Target Blueprint]
+```rust
 use kpui::prelude::*;
 
-const KEY_PANEL: NodeKey = NodeKey::from_str("counter/panel");
-const KEY_LABEL: NodeKey = NodeKey::from_str("counter/label");
-const KEY_INC_BTN: NodeKey = NodeKey::from_str("counter/inc_btn");
+const KEY_ROOT: NodeKey = NodeKey::from_str("counter/root");
+const KEY_VALUE: NodeKey = NodeKey::from_str("counter/value");
+const KEY_INCREMENT: NodeKey = NodeKey::from_str("counter/increment");
 const TOPIC_COUNT: TopicId = TopicId(1);
 
-pub struct CounterStore {
-    pub count: i64,
-    pub inc_route: Route<i64>,
+#[derive(Clone, Debug)]
+struct CounterApp {
+    theme: ThemeTokens,
 }
 
-pub enum CounterMsg {
-    Add(i64),
-}
-
-/// State mutation is legal exclusively inside Phase::Reduce transactions.
-pub fn reduce_counter(
-    store: &mut CounterStore,
-    msg: CounterMsg,
-    tx: &mut Tx,
-) -> Result<(), ReduceError> {
-    match msg {
-        CounterMsg::Add(delta) => {
-            store.count = store.count.saturating_add(delta);
-            tx.changed(TOPIC_COUNT);
-        }
+impl CounterApp {
+    /// Returns the theme used to seed the shared runtime palette.
+    fn theme(&self) -> &ThemeTokens {
+        &self.theme
     }
+}
+
+impl Application for CounterApp {
+    type State = ValueState<i64>;
+    type Message = i64;
+    type Routes = Route<i64>;
+
+    /// Creates the initial counter state.
+    fn initial_state(&self) -> Self::State {
+        ValueState(0)
+    }
+
+    /// Registers the typed increment route for this application domain.
+    fn register(
+        &mut self,
+        setup: &mut AppSetup<'_, Self::State, Self::Message>,
+    ) -> Result<Self::Routes, kpui::kernel::RegisterError> {
+        setup.route(identity_delta)
+    }
+
+    /// Emits stable slots and binds the increment action without per-row closures.
+    fn emit(
+        &self,
+        state: &Self::State,
+        route: &Self::Routes,
+        _scope: ScopeId,
+        writer: &mut SlotWriter,
+    ) {
+        writer.begin_container(KEY_ROOT, StyleId::DEFAULT);
+        writer.text_fmt(KEY_VALUE, format_args!("Count: {}", state.0));
+        writer.text_static(KEY_INCREMENT, StyleId::DEFAULT, "Increment");
+        writer.on_click(route.bind(1));
+        writer.end();
+    }
+
+    /// Supplies the monomorphic reducer used by the runtime.
+    fn reducer() -> Reducer<Self::State, Self::Message> {
+        reduce_counter
+    }
+}
+
+/// Keeps route payload decoding monomorphic and allocation-free.
+fn identity_delta(delta: i64) -> i64 {
+    delta
+}
+
+/// Applies a count change and declares its narrow topic mutation.
+fn reduce_counter(
+    state: &mut ValueState<i64>,
+    delta: i64,
+    transaction: &mut Tx,
+) -> Result<(), ReduceError> {
+    state.0 = state.0.saturating_add(delta);
+    transaction.changed(TOPIC_COUNT);
     Ok(())
 }
 
-/// UI emitter: 0 lifetime parameters, 0 generic return trees, 0 heap closures.
-pub fn emit_counter(cx: &ReadCtx, store_id: StoreId<CounterStore>, ui: &mut SlotWriter) {
-    let (count, binding) = cx.read_topic(store_id, TOPIC_COUNT, |s| {
-        (s.count, s.inc_route.bind(1))
-    });
+/// Creates the shared runtime, seeds its theme, and commits the first application scope.
+fn make_runtime<H: RuntimeHost>(
+    app: CounterApp,
+    host: H,
+) -> Result<(AppRuntime<CounterApp, H>, ScopeId), RuntimeError> {
+    let theme = app.theme().clone();
+    let mut runtime = AppRuntime::new(app, host)?;
+    runtime.set_palette(theme.to_palette());
+    let scope = runtime.create_scope()?;
+    runtime.rebuild_frame()?;
+    Ok((runtime, scope))
+}
 
-    ui.begin_container(KEY_PANEL, StyleId::DEFAULT);
-    ui.text_fmt(KEY_LABEL, format_args!("Count: {count}"));
-    ui.begin_container(KEY_INC_BTN, StyleId::DEFAULT);
-    ui.on_click(binding);
-    ui.text(NodeKey::from_str("counter/inc_text"), "+1");
-    ui.end();
-    ui.end();
+fn main() -> Result<(), RuntimeError> {
+    let app = CounterApp {
+        theme: ThemeTokens::dark(),
+    };
+    let (mut runtime, root) = make_runtime(app, HeadlessHost::default())?;
+    runtime.activate(root, 2)?;
+    assert_eq!(runtime.state()?.0, 1);
+    Ok(())
 }
 ```
 

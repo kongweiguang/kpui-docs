@@ -3,8 +3,8 @@
 
 本指南演示如何在本地跑通 `kpui` 工作区示例、如何在新项目中通过 Git 或本地路径引入 `kpui`，以及如何编写**零 `'a` 生命周期、零嵌套泛型、零 `.unwrap` / `.expect`** 的规范 KPUI 代码。
 
-::: info 版本与发布渠道说明（`0.1.0-alpha` 契约基线）
-在完成 `M1–M3` 全链路运行时与三大无头等价预言机验收前，`kpui` 工作区默认设置 `publish = false`（尚未发布至 `crates.io`）。请使用下方 **Git 仓库依赖** 或 **同级目录 `path` 依赖** 引入。
+::: info 版本与发布渠道说明（`0.1.0-alpha`，M2 兼容基线）
+当前兼容基线已包含 `M1 + M2`。在 `WP-07b` 三预言机、`M3` 与 `M5` 后续验收完成前，工作区仍设置 `publish = false`；请使用下方锚定 Git `rev` 或同级 `path` 依赖引入。当前精确兼容提交：`71dfb3415e6b4089062bad8cbf6e2f806b4713c5`。
 :::
 
 ## 1. 环境要求与克隆运行
@@ -18,8 +18,19 @@
 git clone https://github.com/kongweiguang/kpui.git
 cd kpui
 
-# 运行最小单态化窗口与槽位契约示例
+# 运行无头冒烟示例
 cargo run -p hello_counter
+; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+# 在 Windows 上启动桌面窗口
+cargo run -p hello_counter -- --desktop
+; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+# 运行 10k 节点压力示例与实测门禁
+cargo run -p stress_10k_240hz
+; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+cargo run -p kpui_bench --release -- --gate --scenario stress_10k_240hz --json
 ; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 # 运行全工作区无头契约单测与基准自检
@@ -27,6 +38,7 @@ cargo test --workspace
 ; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 cargo run -p kpui_bench -- --self-test
+; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 ```
 
 ## 2. 在你的项目中引入 `kpui`
@@ -35,7 +47,7 @@ cargo run -p kpui_bench -- --self-test
 
 ```toml
 [dependencies]
-kpui = { git = "https://github.com/kongweiguang/kpui.git", rev = "e9bf974ec1bb4f4f8c3bc0800017fe5c9862e307", package = "kpui", default-features = false, features = [
+kpui = { git = "https://github.com/kongweiguang/kpui.git", rev = "71dfb3415e6b4089062bad8cbf6e2f806b4713c5", package = "kpui", default-features = false, features = [
     "desktop",
     "gpu",
     "text-native",
@@ -43,7 +55,7 @@ kpui = { git = "https://github.com/kongweiguang/kpui.git", rev = "e9bf974ec1bb4f
 ] }
 
 [dev-dependencies]
-kpui_test = { git = "https://github.com/kongweiguang/kpui.git", rev = "e9bf974ec1bb4f4f8c3bc0800017fe5c9862e307", package = "kpui_test" }
+kpui_test = { git = "https://github.com/kongweiguang/kpui.git", rev = "71dfb3415e6b4089062bad8cbf6e2f806b4713c5", package = "kpui_test" }
 ```
 
 ### 方式 B：通过同级本地检出路径引入（多仓联调）
@@ -107,56 +119,106 @@ fn main() {
 
 > 注：共享享元样式目录统一由零外部依赖的 Tier-1 `kpui_style`（`kpui::style::StyleTable`）承载，`kpui_kit` 在其之上构建 `ThemeTokens` 与桌面控件。
 
-## 4. 示例二：`M1–M3` 运行时事务计数器目标范式（架构蓝图）
+## 4. 示例二：M1 + M2 已实现的无头事务计数器
 
-当 `M1–M2` 运行时调度器合入后，完整交互界面依然保持**纯普通函数、零 `'a` 生命周期、16 字节 `ActionBinding { route: RouteId, payload: u64 }` 事件绑定**：
+下面是当前 `hello_counter` 的可编译核心流程。它使用共享 `AppRuntime`、`ThemeTokens`、强类型 `Route<i64>` 与 `ValueState<i64>`；示例只运行 `HeadlessHost`，不依赖任何 Windows 模块。
 
-```rust ignore
-// [M1-M3 Engine Implementation Target Blueprint]
+```rust
 use kpui::prelude::*;
 
-const KEY_PANEL: NodeKey = NodeKey::from_str("counter/panel");
-const KEY_LABEL: NodeKey = NodeKey::from_str("counter/label");
-const KEY_INC_BTN: NodeKey = NodeKey::from_str("counter/inc_btn");
+const KEY_ROOT: NodeKey = NodeKey::from_str("counter/root");
+const KEY_VALUE: NodeKey = NodeKey::from_str("counter/value");
+const KEY_INCREMENT: NodeKey = NodeKey::from_str("counter/increment");
 const TOPIC_COUNT: TopicId = TopicId(1);
 
-pub struct CounterStore {
-    pub count: i64,
-    pub inc_route: Route<i64>,
+#[derive(Clone, Debug)]
+struct CounterApp {
+    theme: ThemeTokens,
 }
 
-pub enum CounterMsg {
-    Add(i64),
-}
-
-/// 状态写操作仅在 Phase::Reduce 事务中合法。
-pub fn reduce_counter(
-    store: &mut CounterStore,
-    msg: CounterMsg,
-    tx: &mut Tx,
-) -> Result<(), ReduceError> {
-    match msg {
-        CounterMsg::Add(delta) => {
-            store.count = store.count.saturating_add(delta);
-            tx.changed(TOPIC_COUNT);
-        }
+impl CounterApp {
+    /// Returns the theme used to seed the shared runtime palette.
+    fn theme(&self) -> &ThemeTokens {
+        &self.theme
     }
+}
+
+impl Application for CounterApp {
+    type State = ValueState<i64>;
+    type Message = i64;
+    type Routes = Route<i64>;
+
+    /// Creates the initial counter state.
+    fn initial_state(&self) -> Self::State {
+        ValueState(0)
+    }
+
+    /// Registers the typed increment route for this application domain.
+    fn register(
+        &mut self,
+        setup: &mut AppSetup<'_, Self::State, Self::Message>,
+    ) -> Result<Self::Routes, kpui::kernel::RegisterError> {
+        setup.route(identity_delta)
+    }
+
+    /// Emits stable slots and binds the increment action without per-row closures.
+    fn emit(
+        &self,
+        state: &Self::State,
+        route: &Self::Routes,
+        _scope: ScopeId,
+        writer: &mut SlotWriter,
+    ) {
+        writer.begin_container(KEY_ROOT, StyleId::DEFAULT);
+        writer.text_fmt(KEY_VALUE, format_args!("Count: {}", state.0));
+        writer.text_static(KEY_INCREMENT, StyleId::DEFAULT, "Increment");
+        writer.on_click(route.bind(1));
+        writer.end();
+    }
+
+    /// Supplies the monomorphic reducer used by the runtime.
+    fn reducer() -> Reducer<Self::State, Self::Message> {
+        reduce_counter
+    }
+}
+
+/// Keeps route payload decoding monomorphic and allocation-free.
+fn identity_delta(delta: i64) -> i64 {
+    delta
+}
+
+/// Applies a count change and declares its narrow topic mutation.
+fn reduce_counter(
+    state: &mut ValueState<i64>,
+    delta: i64,
+    transaction: &mut Tx,
+) -> Result<(), ReduceError> {
+    state.0 = state.0.saturating_add(delta);
+    transaction.changed(TOPIC_COUNT);
     Ok(())
 }
 
-/// 发射函数：0 生命周期参数、0 泛型返回树、0 堆分配闭包！
-pub fn emit_counter(cx: &ReadCtx, store_id: StoreId<CounterStore>, ui: &mut SlotWriter) {
-    let (count, binding) = cx.read_topic(store_id, TOPIC_COUNT, |s| {
-        (s.count, s.inc_route.bind(1))
-    });
+/// Creates the shared runtime, seeds its theme, and commits the first application scope.
+fn make_runtime<H: RuntimeHost>(
+    app: CounterApp,
+    host: H,
+) -> Result<(AppRuntime<CounterApp, H>, ScopeId), RuntimeError> {
+    let theme = app.theme().clone();
+    let mut runtime = AppRuntime::new(app, host)?;
+    runtime.set_palette(theme.to_palette());
+    let scope = runtime.create_scope()?;
+    runtime.rebuild_frame()?;
+    Ok((runtime, scope))
+}
 
-    ui.begin_container(KEY_PANEL, StyleId::DEFAULT);
-    ui.text_fmt(KEY_LABEL, format_args!("Count: {count}"));
-    ui.begin_container(KEY_INC_BTN, StyleId::DEFAULT);
-    ui.on_click(binding);
-    ui.text(NodeKey::from_str("counter/inc_text"), "+1");
-    ui.end();
-    ui.end();
+fn main() -> Result<(), RuntimeError> {
+    let app = CounterApp {
+        theme: ThemeTokens::dark(),
+    };
+    let (mut runtime, root) = make_runtime(app, HeadlessHost::default())?;
+    runtime.activate(root, 2)?;
+    assert_eq!(runtime.state()?.0, 1);
+    Ok(())
 }
 ```
 

@@ -4,8 +4,9 @@
 `kpui_scene`, `kpui_render`, `kpui_hal_d3d11`, and `kpui_renderer_cpu` deliver 4K 240Hz throughput inside a `<= 2.5 MB` binary budget with zero `wgpu` or `naga` dependencies—while closing four subtle rendering hazards by construction: stale glyph UVs after atlas eviction, intra-frame page eviction during glyph preparation, illegal batch reordering across compositing layers, and invalid swapchain partial-present history.
 
 ::: info Implementation Status
-- **`v0.1` Compiled Contract Baseline**: `kpui_scene::FramePlan`, 48B `QuadInstance`, 32B GPU `GlyphInstance`, `i128`-widened non-overlapping `DamageRect` merger, `GpuResourceLedger` with non-`Clone` linear `ResourceLease`, `ShaderTarget`, WARP adapter detection, and `64x64` CPU tile constants.
-- **`M2–M3 / M5` Engine Implementation Target**: Logical `RetainedGlyph` with immediate per-page atlas pinning, `RenderOp` barrier planner & group-opacity isolation, 4 D3D11 AOT `.cso` pipelines, `WS_EX_NOREDIRECTIONBITMAP` + `FLIP_SEQUENTIAL` `needs_full_present` sessions, `WP-29a` `kernel_scalar` reference rasterizer (feeding `WP-07b` Oracle 3), and `WP-29b` AVX2/NEON `kernel_simd`.
+- **M1 + M2 implemented** (compatible baseline `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`): shared runtime and `FramePlan`, logical retained rendering, `RenderOp` barriers, Win32 + DirectComposition presentation host, four D3D11 AOT `.cso` pipelines, and the `WP-29a` `kernel_scalar` reference rasterizer.
+- **WP-07a implemented**: `TestHost` and KUI015 Oracle 1; full three-oracle `WP-07b` verification remains planned.
+- **M5 remains planned**: the `WP-29b` `64x64` SIMD CPU backend and WARP occlusion fast path. The M2 D3D11 baseline does not include that WARP optimization path.
 :::
 
 ## 1. `kpui_scene::FramePlan`, Logical `RetainedGlyph` & Immediate Per-Page Pinning
@@ -48,5 +49,5 @@ flowchart LR
 ## 4. Adaptive Scrolling, D3D11 AOT & Reference-First CPU (`WP-29a -> WP-07b -> WP-29b`)
 
 1. **Three-Tier Scrolling**: ① `TransformOnly` matrix updates for resident small panels; ② `RetainedCommandReplay` (default for editors and million-row lists) paired with 120ms wheel `HoverFreeze` (suppressing hover repaints while keeping spatial hit matrices live); ③ on-demand `512x512` `RasterTiles` (`<= 16 MiB` global cap) solely for dense `> 2,000`-primitive vector canvases.
-2. **D3D11 AOT `.cso` Pipelines & Conservative `OpaqueCore` Culling**: `kpui_shader_build` compiles and strips `AnalyticQuad`, `MonoGlyph`, `ColorSprite`, and `LayerComposite` offline (`< 60 KB` total) and detects `0x1414:0x8c` WARP software adapters to enable `R_max + 1px` inset `OpaqueCore` occlusion culling.
-3. **Reference-First `64x64` L1-Tile CPU Renderer (Acyclic Acceptance DAG)**: CPU rendering splits cleanly into **`WP-29a`**—delivering the 100% Safe Rust 7-step premultiplied-sRGB **`kernel_scalar`** reference rasterizer first so `WP-07b` (`KUI015` Equivalence Oracle 3) has an executable ground truth—followed by **`WP-29b`** (`64 × 64 × 4B = 16 KiB` L1-resident AVX2/NEON `kernel_simd` and Windows DIB presentation), ensuring every SIMD optimization is differentially verified against `kernel_scalar` from day one.
+2. **D3D11 AOT `.cso` Pipelines & Planned WARP `OpaqueCore` Culling**: M2 implements offline `AnalyticQuad`, `MonoGlyph`, `ColorSprite`, and `LayerComposite` pipelines. M5 plans WARP software-adapter detection and conservative `R_max + 1px` inset occlusion culling.
+3. **M2 Reference-First `64x64` L1-Tile CPU Ground Truth**: M2 delivers the 100% Safe Rust 7-step premultiplied-sRGB scalar reference rasterizer **`WP-29a` `kernel_scalar`** first, giving future `WP-07b` KUI015 Oracle 3 an executable pixel baseline. M5 plans the `WP-29b` `64 × 64 × 4B = 16 KiB` L1-resident AVX2/NEON `kernel_simd` and Windows DIB acceleration.

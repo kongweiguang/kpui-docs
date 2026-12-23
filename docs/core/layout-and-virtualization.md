@@ -4,8 +4,9 @@
 `kpui_layout` 吸收了 C 语言 `Clay` 的零分配几何求解思想，在不引入庞大 CSS 引擎（零 `taffy`、零 `stylo`）的前提下精确覆盖现代桌面工作台布局，并通过 `LayoutAlgorithm: Debug + Send + Sync + 'static`（`ArrangeCtx::place_child(&mut self, child, rect: Rect<Px>)`）与 `RowSource` 扩展家族对复杂二维网格与百万行可变高集合完全开放。
 
 ::: info 实现状态说明
-- **`v0.1` 已编译契约基线**：32 字节 `LayoutBox`、16 字节 `LayoutMemo`、`LayoutDeps` 位掩码、`Sizing` 原语、16 字节 `BlockSummary`、累积 `f64` 共享边分割对齐契约与双精度 `DocPx::to_viewport_local` 投射。
-- **`M2–M3` 引擎实施目标**：五阶段分段线性断点注水求解器、内联目录动态 `128..=256` B+Tree `VirtualIndex` 与调度器受控虚拟行具象化协议。
+- **M1 + M2 已实现**（兼容基线 `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`）：五阶段断点注水布局、累积 `f64` 共享边吸附，以及由共享 `AppRuntime` 执行的布局管线。
+- **WP-07a 已实现**：`TestHost` 与 KUI015 Oracle 1；`WP-29a` 标量参考光栅器也已就绪。
+- **M3 仍规划**：动态 B+Tree `VirtualIndex`、`RowChange` 驱动更新与调度器受控虚拟行具象化。M5 的 `WP-29b` SIMD CPU 和 WARP 快路径仍规划中。
 :::
 
 ## 1. 五阶段单调收敛管线与分段线性断点注水求解
@@ -48,7 +49,7 @@ $$\text{edge}_k = \left\lfloor \left(L_p + \sum_{j=0}^{k-1} w_j\right) \cdot s +
 
 ## 3. 内联目录 B+Tree 百万行虚拟化（`VirtualIndex`）
 
-静态 `index / 256` 数组分块无法承受任意位置的前插与删除（前插 1 行即令后续所有块的稀疏实测高度页整体错位），而如果为每个 16B 叶子单独配一条 24B 内部指针记录，100 万行仅第一层父分支就会额外消耗 `3,907 × 24 = 93,768 B`，突破 `< 76 KiB` 结构预算。KPUI 采用**紧凑内联目录变占空比 B+Tree `VirtualIndex`**：
+静态 `index / 256` 数组分块无法承受任意位置的前插与删除（前插 1 行即令后续所有块的稀疏实测高度页整体错位），而如果为每个 16B 叶子单独配一条 24B 内部指针记录，100 万行仅第一层父分支就会额外消耗 `3,907 × 24 = 93,768 B`，突破 `< 76 KiB` 结构预算。M3 的实现目标采用**紧凑内联目录变占空比 B+Tree `VirtualIndex`**：
 
 ```mermaid
 flowchart TD

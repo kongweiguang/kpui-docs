@@ -21,7 +21,7 @@ pnpm docs:dev
 pnpm docs:build
 ```
 
-When developing alongside a sibling checkout of [`kongweiguang/kpui`](https://github.com/kongweiguang/kpui) (pinned at `e9bf974ec1bb4f4f8c3bc0800017fe5c9862e307`), build `kpui` and run the Markdown contract & doctest verifier:
+When developing alongside a sibling checkout of [`kongweiguang/kpui`](https://github.com/kongweiguang/kpui) (pinned at `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`), build `kpui` and run the Markdown contract & doctest verifier:
 
 ```bash
 cargo build -p kpui --all-features --locked

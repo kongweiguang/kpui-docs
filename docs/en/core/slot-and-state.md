@@ -4,8 +4,10 @@
 `kpui_types` and `kpui_kernel` form KPUI's zero-third-party-dependency deterministic core. This chapter details collision-free and ABA-safe 64-bit identities, the 32-byte pure-integer `SlotPagePool`, 16-byte generational `ActionBinding` routing, and multi-store transactions backed by `StoreState` checkpoint/rollback under `PhaseGuard`.
 
 ::: info Implementation Status
-- **`v0.1` Compiled Contract Baseline**: `ScopeId`, `NodeId`, `NodeKey`, `RowKey(NonZeroU64)`, 32-byte `Slot`, `SlotWriter` + `ScopePayloadBank` content equality, 16-byte `ActionBinding` / `PropBinding`, and `PhaseGuard` primitives.
-- **`M1` Engine Implementation Target**: Regular & oversize `SlotPagePool`, `StoreState` transactional checkpoint/rollback, complete 7-hook `ComponentDriver` lifecycle, independent-generation `RouteArena`, and atomic multi-store snapshot publication.
+- **M1 + M2 implemented** (compatible baseline `71dfb3415e6b4089062bad8cbf6e2f806b4713c5`): `SlotPagePool`, `ScopePayloadBank`, `PhaseGuard`, explicit `StoreState` checkpoint/rollback, the shared `AppRuntime`, and five-pass layout.
+- **M2 implemented**: `DirectWrite` and `PinnedPortable` share `Arc<ParagraphLayout>`; the Win32 + DirectComposition host, D3D11 AOT `.cso` backend, and `WP-29a` `kernel_scalar` reference rasterizer are active.
+- **WP-07a implemented**: `TestHost` and KUI015 Oracle 1; `WP-15` added `hello_counter`, `stress_10k_240hz`, and PE, heap, zero-allocation, and latency gates.
+- **Still planned**: `WP-07b` full three-oracle verification; M3 `TextSession` IME and B+Tree `VirtualIndex`; M5 `WP-29b` SIMD CPU and the WARP fast path.
 :::
 
 ## 1. Four 64-Bit Identities with Collision & ABA Guarantees
@@ -95,9 +97,10 @@ flowchart LR
 
 ## 5. `v0.1` Slot ABI & Backing-Payload Equality Example (Compiles Today)
 
-This standalone example imports `kpui::prelude::*` to verify the 32-byte `Slot` ABI, 16-byte `ActionBinding` ABI, and `StagedChunk::is_identical_to` comparing `ScopePayloadBank` dynamic UTF-8 content alongside raw `Slot` integers:
+This standalone example imports the public `ACTION_BINDING_BYTES` constant to verify the 32-byte `Slot` ABI and the internal 16-byte `ActionBinding` ABI, then checks `StagedChunk::is_identical_to` comparing `ScopePayloadBank` dynamic UTF-8 content alongside raw `Slot` integers:
 
 ```rust
+use kpui::kernel::ACTION_BINDING_BYTES;
 use kpui::prelude::*;
 
 const KEY_BAR: NodeKey = NodeKey::from_str("status/bar");
@@ -116,7 +119,7 @@ fn emit_status_chunk(line: u32, col: u32) -> Option<kpui::kernel::StagedChunk> {
 
 fn main() {
     assert_eq!(core::mem::size_of::<Slot>(), 32);
-    assert_eq!(core::mem::size_of::<ActionBinding>(), 16);
+    assert_eq!(ACTION_BINDING_BYTES, 16);
 
     let Some(frame_a) = emit_status_chunk(128, 19) else {
         return;
