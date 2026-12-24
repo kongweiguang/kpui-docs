@@ -13,7 +13,7 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  KPUI_COMPAT_REF: ${{ vars.KPUI_COMPAT_REF || 'd1824dfc6d93624438987c063f5ccc64c026aac2' }}
+  KPUI_COMPAT_REF: ${{ vars.KPUI_COMPAT_REF || '3c67aa9208f86394ca66d4d6cd8ca2c0c78e4b45' }}
 
 jobs:
   verify-docs:
@@ -55,7 +55,7 @@ jobs:
           KPUI_BASE_PATH: /kpui-docs
         run: pnpm docs:build
 
-      - name: Verify all 32 exported bilingual route HTML files, homepages, and Agent Skill
+      - name: Verify all 42 exported bilingual route HTML files, homepages, and Agent Skill
         working-directory: kpui-docs
         run: |
           set -eu
@@ -84,7 +84,12 @@ jobs:
             ui/styling-and-themes
             ui/layout-and-lists
             ui/text-input-and-ime
+            ui/windows-and-platform
             components/kit-controls
+            components/buttons-and-selection
+            components/inputs-and-forms
+            components/overlays-and-feedback
+            components/layout-controls
             components/headless-and-interaction
             components/dock-data-canvas
             components/extensibility-and-plugins
@@ -99,7 +104,7 @@ jobs:
             test -s "$DIST/en/$route/index.html"
             COUNT=$((COUNT + 2))
           done
-          test "$COUNT" -eq 32
+          test "$COUNT" -eq 42
 
       - name: Set up Rust toolchain
         uses: dtolnay/rust-toolchain@stable

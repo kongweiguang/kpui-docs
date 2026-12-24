@@ -1,7 +1,7 @@
 <!-- @author kongweiguang -->
 # 快速开始
 
-几分钟内完成本地环境准备、跑通内置示例，并在你自己的 Rust 项目中搭建一个带状态与点击事件的原生窗口应用。
+几分钟内完成本地环境准备、跑通内置示例，并在你自己的 Rust 项目中搭建一个带样式、渐变阴影、状态与点击事件的原生窗口应用。
 
 ## 环境要求
 
@@ -41,7 +41,7 @@ cargo test --workspace
 
 ```toml
 [dependencies]
-kpui = { git = "https://github.com/kpui-rs/kpui.git", rev = "d1824dfc6d93624438987c063f5ccc64c026aac2", default-features = false, features = [
+kpui = { git = "https://github.com/kpui-rs/kpui.git", rev = "3c67aa9208f86394ca66d4d6cd8ca2c0c78e4b45", default-features = false, features = [
     "desktop",
     "gpu",
     "text-native",
@@ -49,7 +49,7 @@ kpui = { git = "https://github.com/kpui-rs/kpui.git", rev = "d1824dfc6d936244389
 ] }
 
 [dev-dependencies]
-kpui_test = { git = "https://github.com/kpui-rs/kpui.git", rev = "d1824dfc6d93624438987c063f5ccc64c026aac2" }
+kpui_test = { git = "https://github.com/kpui-rs/kpui.git", rev = "3c67aa9208f86394ca66d4d6cd8ca2c0c78e4b45" }
 ```
 
 ### 通过本地路径引入
@@ -68,22 +68,30 @@ kpui = { path = "../kpui/crates/kpui", default-features = false, features = [
 
 ## 3. 编写你的第一个应用
 
-下面这段代码完整展示了一个可交互的计数器应用：**实现 `Application`、注册强类型 `Route`、用 `SlotWriter` 声明界面、通过 `AppRuntime` 驱动状态更新**：
+下面示例展示了一个现代风格的计数器应用：使用 **`SlotWriterExt` 声明式助手（`column` / `hstack` / `label` / `button`）**、**带 `Elevation` 与圆角的 `StyleTable` 样式**、**强类型 `Route`** 与 **`AppRuntime`**：
 
 ```rust
+use kpui::kit::{AlignItems, Elevation, JustifyContent, SlotWriterExt};
 use kpui::prelude::*;
 
 const KEY_ROOT: NodeKey = NodeKey::from_str("counter/root");
+const KEY_ROW: NodeKey = NodeKey::from_str("counter/row");
 const KEY_VALUE: NodeKey = NodeKey::from_str("counter/value");
-const KEY_INCREMENT: NodeKey = NodeKey::from_str("counter/increment");
+const KEY_INC: NodeKey = NodeKey::from_str("counter/increment");
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 struct CounterApp;
+
+struct CounterRoutes {
+    increment: Route<i64>,
+    card_style: StyleId,
+    button_style: StyleId,
+}
 
 impl Application for CounterApp {
     type State = ValueState<i64>;
     type Message = i64;
-    type Routes = Route<i64>;
+    type Routes = CounterRoutes;
 
     fn initial_state(&self) -> Self::State {
         ValueState(0)
@@ -93,21 +101,65 @@ impl Application for CounterApp {
         &mut self,
         setup: &mut AppSetup<'_, Self::State, Self::Message>,
     ) -> Result<Self::Routes, kpui::kernel::RegisterError> {
-        setup.route(identity_delta)
+        let increment = setup.route(identity_delta)?;
+        let card_style = setup
+            .intern_style(
+                StyleEntry::new()
+                    .with_layout(
+                        LayoutStyle::new()
+                            .with_display(DisplayMode::FlexCol)
+                            .with_padding(Edges::all(Px(16.0)))
+                            .with_gap(Px(12.0))
+                            .with_align_items(AlignItems::Start),
+                    )
+                    .with_paint(
+                        PaintStyle::new()
+                            .with_background(ColorVal::token(ThemeTokenId::SURFACE))
+                            .with_corner_radii(Corners::all(Px(12.0)))
+                            .with_elevation(Elevation::Low),
+                    ),
+            )
+            .unwrap_or(StyleId::DEFAULT);
+        let button_style = setup
+            .intern_style(
+                StyleEntry::new()
+                    .with_layout(
+                        LayoutStyle::new()
+                            .with_padding(Edges::all(Px(10.0)))
+                            .with_justify_content(JustifyContent::Center),
+                    )
+                    .with_paint(
+                        PaintStyle::new()
+                            .with_background(ColorVal::token(ThemeTokenId::PRIMARY))
+                            .with_corner_radii(Corners::all(Px(8.0))),
+                    ),
+            )
+            .unwrap_or(StyleId::DEFAULT);
+        Ok(CounterRoutes {
+            increment,
+            card_style,
+            button_style,
+        })
     }
 
     fn emit(
         &self,
         state: &Self::State,
-        route: &Self::Routes,
+        routes: &Self::Routes,
         _scope: ScopeId,
         writer: &mut SlotWriter,
     ) {
-        writer.begin_container(KEY_ROOT, StyleId::DEFAULT);
-        writer.text_fmt(KEY_VALUE, format_args!("Count: {}", state.0));
-        writer.text_static(KEY_INCREMENT, StyleId::DEFAULT, "Increment");
-        writer.on_click(route.bind(1));
-        writer.end();
+        writer.column(KEY_ROOT, routes.card_style, |ui| {
+            ui.text_fmt(KEY_VALUE, format_args!("Count: {}", state.0));
+            ui.hstack(KEY_ROW, StyleId::DEFAULT, |ui| {
+                ui.button(
+                    KEY_INC,
+                    routes.button_style,
+                    "Increment",
+                    routes.increment.bind(1),
+                );
+            });
+        });
     }
 
     fn reducer() -> Reducer<Self::State, Self::Message> {
@@ -129,7 +181,7 @@ fn reduce_counter(
     Ok(())
 }
 
-fn main() -> Result<(), RuntimeError> {
+fn main() -> Result<(), Box<dyn core::error::Error>> {
     let mut runtime = AppRuntime::new(CounterApp, HeadlessHost::default())?;
     runtime.set_palette(ThemeTokens::dark().to_palette());
     let _scope = runtime.create_scope()?;
@@ -139,7 +191,7 @@ fn main() -> Result<(), RuntimeError> {
 }
 ```
 
-如果要在 Windows 上弹出真实桌面窗口，只需把 `HeadlessHost::default()` 换成 `kpui::host::windows::WindowsRuntimeHost::new(config)?`，并调用 `host` 主循环即可（完整写法可直接参考仓库里的 `examples/hello_counter/src/main.rs`）。
+如果要在 Windows 上弹出真实桌面窗口，只需把 `HeadlessHost::default()` 换成 `kpui::host::windows::WindowsRuntimeHost::new(config)?`，并参考仓库中的 `examples/hello_counter/src/main.rs` 启动主循环。
 
 ::: tip 工程约定
 KPUI 库与示例代码中严禁使用 `.unwrap()`、`.expect()`、`todo!()`、`dbg!()` 和库内 `println!()`。使用 `?`、`Option` 和 `Result` 可以让 UI 事务在异常情况下干净回滚而不是崩溃。
@@ -147,6 +199,6 @@ KPUI 库与示例代码中严禁使用 `.unwrap()`、`.expect()`、`todo!()`、`
 
 ## 下一步
 
-- [核心概念](/start/concepts/)：3 分钟读懂稳定键、无闭包路由与单向相位机
-- [内置桌面控件](/components/kit-controls/)：直接使用按钮、输入框、菜单、弹窗与提示条
-- [AI 编程工作流](/start/ai-workflow/)：配合 Agent Skill（`SKILL.md`）与 MCP 让 AI 高效开发界面
+- [组件总览](/components/kit-controls/)：浏览全部 15 个内置桌面控件与系统光标
+- [样式、渐变与阴影主题](/ui/styling-and-themes/)：了解垂直渐变、6 档 `Elevation` 与 VS Code 主题导入
+- [多窗口、标题栏与系统集成](/ui/windows-and-platform/)：掌握 `DesktopRuntime` 与自定义无边框窗口

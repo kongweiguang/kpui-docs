@@ -5,22 +5,23 @@ This page tracks the current compatible baseline and upcoming milestones for `kp
 
 ## Current Release: `v0.1.0` (Pre-release Baseline)
 
-- **Compatible `kpui` commit**: `d1824dfc6d93624438987c063f5ccc64c026aac2`
+- **Compatible `kpui` commit**: `3c67aa9208f86394ca66d4d6cd8ca2c0c78e4b45`
 - **License**: `Apache-2.0`
-- **Documentation site**: Upgraded from VitePress to **Fumadocs v16 Spacious** (inset dark canvas layout, Mermaid SVG diagrams, 32-page symmetric bilingual static export, multilingual offline search, and `Copy Markdown`).
+- **Documentation site**: **Fumadocs v16 Spacious** (`21 × 2 = 42` symmetric bilingual pages, dark inset canvas, Mermaid SVG diagrams, multilingual offline search, `Copy Markdown`, and the progressive-disclosure **Agent Skill** bundle `skills/kpui/SKILL.md`).
 
 ### What's Ready Today
 
-- **Core runtime**: 32B pure-integer `Slot`, `SlotWriter`, `ScopePayloadBank`, rollback-safe `StoreState`, generational `Route` / `ActionBinding`, phase-guarded scheduler, and `DirtyFlags`.
-- **Styling & theming**: Flyweight `StyleTable`, live `Palette` switching, `ThemeTokens::dark()` / `light()`, and VS Code JSONC theme parsing (`parse_vscode_theme`).
-- **Layout & text**: Five-pass solver, cumulative `f64` shared-edge DPI snapping, `DirectWrite` / `PinnedPortable` dual text backends, `Arc<ParagraphLayout>` SSOT, and selection-safe `TextSession` CJK IME.
-- **Rendering & host**: Native Windows Win32 + DirectComposition host, UIA accessibility bridge, Direct3D 11 AOT `.cso` backend (including WARP `TilePolicy`), and pure-safe scalar CPU reference rasterizer.
-- **Controls & opt-in families**: `kpui_base` headless atoms, `kpui_kit` desktop controls, `kpui_dock`, `kpui_data`, and `kpui_canvas`.
-- **Testing & AI tooling**: `kpui_test::TestHost`, `KUI001–KUI025` diagnostics, `kpui_inspect`, `kpui_mcp` stdio sidecar, and `kpui_bench`.
+- **Core runtime**: 32B pure-integer `Slot`, `SlotWriter`, `ScopePayloadBank`, compact `NodeLocator` (`1.40 MiB`-class 10k-node heap), rollback-safe `StoreState`, generational `Route` / `ActionBinding`, and phase-guarded scheduler.
+- **Declarative UI, styling & shadows**: `SlotWriterExt` (`column` / `hstack` / `label` / `button`), `JustifyContent` / `AlignItems` / column reflow, `PaintStyle::with_vertical_gradient`, 6-level semantic `Elevation` with a **256 KiB 9-slice Gaussian shadow cache**, `ThemeTokens`, and VS Code JSONC theme parsing.
+- **Multi-window & native platform**: `DesktopRuntime` with the 8-stage `WindowCloseState` protocol, `FramePermit`, custom frameless titlebars, live IMM32 CJK IME, UTF-16 clipboard (`ClipboardError`), 12 `CursorIcon` shapes, reverse-order hit routing, wheel input, and synchronous UIA (`WM_GETOBJECT`).
+- **Layout, text & rendering**: Five-pass solver, shared-edge DPI snapping, `DirectWrite` / `PinnedPortable` dual text backends, Direct3D 11 AOT `.cso` backend (fixed `quad.hlsl` bounds + WARP vs `kernel_scalar` parity), and pure-safe scalar CPU reference rasterizer.
+- **Controls & opt-in families**: All 15 `kpui_kit` controls (`Button`, `IconButton`, `Checkbox`, `RadioOption`, `ToggleSwitch`, `ShortcutBadge`, `Splitter`, `Scrollbar`, `TextInput`, `SearchInput`, `DropdownSelect`, `Menu`, `ModalShell`, `CommandPaletteShell`, `Toast`), `kpui_base`, `kpui_dock`, `kpui_data`, and `kpui_canvas`.
+- **Plugins, testing & AI tooling**: Golden-vector-aligned `SpecChunk v1` wire contract & `validate_spec_chunk`, `ExternalSurface` NV12 guard, `kpui_test::TestHost`, `KUI001–KUI025`, `kpui_inspect`, `kpui_mcp`, and `kpui_bench`.
 
 ## Roadmap
 
-1. **Performance & verification hardening**: `64×64` SIMD CPU fast path, expanded interaction benchmarks, and full three-oracle differential coverage.
-2. **Kode open-source workbench** (`kpui-rs/kode`, `GPL-3.0-or-later`): real-world code editor, ConPTY terminal, side-by-side Git diff, and zero-WebView previews built strictly on KPUI's public extensions.
-3. **Plugin hosts**: sandboxed child-process and Wasm transports layered on the frozen `SpecChunk v1` wire contract.
-4. **Cross-platform backends**: isolated macOS (AppKit + Metal + CoreText) and Linux (Wayland + Vulkan) backend crates.
+1. **Opt-in icon & image asset crates**: optional SVG icon pack and image decoders kept outside the `<= 2.5 MB` core.
+2. **`64×64` SIMD CPU fast path & expanded interaction benchmarks**.
+3. **Kode open-source workbench** ([kpui-rs/kode](https://github.com/kpui-rs/kode), `GPL-3.0-or-later`).
+4. **Plugin hosts**: sandboxed child-process and Wasm transports over the frozen `SpecChunk v1` protocol.
+5. **Cross-platform backends**: macOS (AppKit + Metal + CoreText) and Linux (Wayland + Vulkan).

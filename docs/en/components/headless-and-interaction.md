@@ -1,22 +1,20 @@
 <!-- @author kongweiguang -->
 # Headless & Interaction
 
-`kpui_base` provides the tricky, style-free interaction primitives shared by `kpui_kit` and your own custom design systems.
+`kpui_base` ships the tricky, style-free desktop interaction primitives that power **all 15 `kpui_kit` controls** and your own custom design systems.
 
-## 1. Semantic Atoms
+## 1. Primitive Matrix
 
-- `ButtonBase`, `CheckboxBase`, `ToggleBase`, `TabBase`, `MenuItemBase`, `SplitterBase`
-- Manage `CaptureLease`, `PointerOutcome`, and disabled cancellation uniformly.
-- Emit standard `SemanticRole`, `AccessibleMeta`, and `AccessibleStates` wired directly into Windows UIA and `KUI008` lints.
+| Module | Key types | Problem solved |
+| --- | --- | --- |
+| **Semantic atoms (`atoms`)** | `ButtonBase`, `CheckboxBase`, `ToggleBase`, `TabBase`, `MenuItemBase`, `SplitterBase` | Capture leases (`CaptureLease`), press/release outcomes, disabled cancellation, `SemanticRole` |
+| **Focus (`focus_nav`)** | `FocusNavigator`, `FocusGroup`, `FocusTrap`, `FocusTarget` | Keyboard traversal, modal focus trapping, focus restore on close |
+| **Chord keymaps (`keymap`)** | `ChordKeymap`, `KeyStroke`, `KeyChord`, `KeyContextFlags`, `KeyContextPredicate` | Multi-stroke chords (`Ctrl+K Ctrl+S`), 32+32 context flags, IME safety |
+| **Overlays (`overlay`)** | `OverlayStack`, `DialogBase`, `PopoverBase`, `ContextMenuBase` | Layer order, `Esc` dismissal, outside clicks, background hit blocking |
+| **Positioning (`positioner`)** | `AnchoredPositioner`, `Placement`, `AnchorCollisionPolicy` | Edge flipping and clamping for popups and menus |
+| **Drag & drop (`drag_drop`)** | `DragDropCoordinator`, `DragKind`, `ExternalFileDrop` | Unified internal dragging and OS file drops |
 
-## 2. Focus Navigation & Traps
-
-- **`FocusNavigator`**: moves focus across `FocusGroup` entries by `FocusDirection` and `FocusPolicy` (preventing unreachable controls flagged by `KUI009`).
-- **`FocusTrap`**: keeps `Tab` / `Shift+Tab` inside an open modal and restores the previous `FocusTarget` on close.
-
-## 3. Chord Keymaps with IME Safety
-
-Define multi-stroke keybindings (like `Ctrl+K Ctrl+S`) scoped by `KeyContextFlags` (32 framework bits + 32 app bits):
+## 2. Chord Keymaps with IME Safety
 
 ```rust
 use kpui::base::{KeyContextFlags, KeyContextPredicate};
@@ -34,12 +32,25 @@ fn main() {
 }
 ```
 
-> `when_not_composing(...)` ensures `Enter`, `Space`, and `Esc` belong to the active IME candidate window while composing CJK text.
+## 3. Overlay Stack & `Esc` Dismissal
 
-## 4. Overlay Stack, Positioning & Drag-and-Drop
+```rust
+use kpui::base::{EscapeOutcome, KeyContextFlags, OverlayKind, OverlayStack};
 
-- **`OverlayStack`**: coordinates stacked `Dialog`, `Popover`, and `ContextMenu` layers, `EscapeOutcome`, `OutsidePressOutcome`, and background hit blocking.
-- **`AnchoredPositioner`**: flips and clamps popups within available screen bounds using `AnchorCollisionPolicy`.
-- **`DragDropCoordinator`**: unifies internal pane drags and `ExternalFileDrop` with explicit cancel/commit outcomes.
+fn main() {
+    let mut stack = OverlayStack::new();
+    assert!(stack.push(OverlayKind::ContextMenu, None));
+    assert_eq!(stack.len(), 1);
+    assert!(matches!(
+        stack.handle_escape(KeyContextFlags::GLOBAL),
+        EscapeOutcome::Dismissed { .. }
+    ));
+    assert!(stack.is_empty());
+}
+```
+
+## 4. Modal Focus Trapping
+
+Calling `push_modal(trap, saved_focus)` blocks background hit testing (`blocks_background_hit_testing() == true`) and restores `saved_focus` when dismissed via `Esc`.
 
 Next: [Dock, Data & Canvas](/en/components/dock-data-canvas/).

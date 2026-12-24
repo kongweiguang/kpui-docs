@@ -1,61 +1,70 @@
 <!-- @author kongweiguang -->
-# Built-in Controls
+# Component Catalog
 
-With the default `kit` feature enabled, `kpui::kit` ships monomorphic desktop controls with built-in pointer capture safety and accessible semantics. Every control emits directly into `SlotWriter` via `.emit(&mut writer, key, style)`.
+Your single index to every **built-in desktop control, declarative builder, headless interaction primitive, opt-in widget family, and cursor/icon/asset capability** in KPUI.
 
-## Control Overview
+## 1. Declarative Builders (`kpui::kit::SlotWriterExt`)
 
-| Category | Controls | Purpose |
+| Helper | Purpose | Guide |
 | --- | --- | --- |
-| **Actions** | `Button`, `IconButton`, `ShortcutBadge` | Buttons, icon actions with required labels, shortcut badges |
-| **Selection** | `Checkbox`, `RadioOption`, `ToggleSwitch` | Checkboxes, radio options, instant toggles |
-| **Layout & Scroll** | `Splitter`, `Scrollbar` | Draggable split handles, proportional scrollbars |
-| **Inputs** | `TextInput`, `SearchInput`, `DropdownSelect` | Single-line IME-safe input, search box, dropdown select |
-| **Overlays** | `Menu`, `ModalShell`, `Toast`, `CommandPaletteShell` | Menus, modals, toast notifications, command palette |
+| `column` / `hstack` | Scoped vertical / horizontal containers (auto-closed) | [Buttons & Selection](/en/components/buttons-and-selection/) |
+| `label` | Styled text leaf | [Views, Events & State](/en/ui/views-and-state/) |
+| `button` | Container + label wired to a `BoundAction` | [Buttons & Selection](/en/components/buttons-and-selection/) |
 
-## 1. Composing a Toolbar
+## 2. Built-in `kpui_kit` Controls (15 Controls, Default Feature)
+
+| Category | Controls | Guide |
+| --- | --- | --- |
+| **Buttons & Selection (6)** | `Button`, `IconButton`, `Checkbox` (tri-state `Mixed`), `RadioOption`, `ToggleSwitch`, `ShortcutBadge` | [Buttons & Selection](/en/components/buttons-and-selection/) |
+| **Inputs & Forms (3)** | `TextInput` (IME + undo + redaction), `SearchInput`, `DropdownSelect` | [Inputs & Forms](/en/components/inputs-and-forms/) |
+| **Overlays & Feedback (4)** | `Menu` (wraparound nav), `ModalShell`, `CommandPaletteShell`, `Toast` (4 `ToastKind`s) | [Overlays & Feedback](/en/components/overlays-and-feedback/) |
+| **Layout Helpers (2)** | `Splitter` (NaN-safe clamped), `Scrollbar` (normalized thumb) | [Splitters, Scrollbars & Icons](/en/components/layout-controls/) |
+
+## 3. Headless Base (`kpui_base`) & Opt-in Families
+
+| Crate / Feature | Capabilities | Guide |
+| --- | --- | --- |
+| **`kpui_base` (included)** | `ButtonBase` / `CheckboxBase` / `ToggleBase` / `TabBase` / `MenuItemBase` / `SplitterBase`, `FocusNavigator`, `FocusTrap`, `ChordKeymap`, `OverlayStack`, `AnchoredPositioner`, `DragDropCoordinator` | [Headless & Interaction](/en/components/headless-and-interaction/) |
+| **`kpui_dock` (`dock`)** | `DockTree` splits, tabs, edge collapse memory, maximize, binary snapshots | [Dock, Data & Canvas](/en/components/dock-data-canvas/) |
+| **`kpui_data` (`data`)** | `VirtualTree`, 500k-row `DataTableModel`, frozen columns, sorting, stable selection | [Dock, Data & Canvas](/en/components/dock-data-canvas/) |
+| **`kpui_canvas` (`canvas`)** | `RetainedCanvas` 2D vector paths, `CanvasCamera` pan/zoom, hit picking | [Dock, Data & Canvas](/en/components/dock-data-canvas/) |
+
+## 4. Capability Matrix (Icons, Images & Styling)
+
+| Feature | Status | Details |
+| --- | --- | --- |
+| **System Cursors (12)** | Built in | `kpui::platform::CursorIcon` |
+| **Icon Fonts / Glyphs** | Built in | `IconButton::new(icon, label)` with required accessible label |
+| **Custom Vector Graphics** | Built in (`canvas`) | `kpui::canvas::RetainedCanvas` + `CanvasPath` |
+| **External Textures / Video** | Built in | `kpui::render::ExternalSurface` (validated RGBA / NV12 `SurfaceLease`) |
+| **Gradients & 9-slice Shadows** | Built in | `PaintStyle::with_vertical_gradient`, `Elevation` (6 levels) + 256 KiB cache |
+| **Bundled SVG Icon Pack** | Planned (opt-in) | Not bundled into core today to keep binaries `<= 2.5 MB` |
+| **Code Editor / Terminal** | Separate repo | [kpui-rs/kode](https://github.com/kpui-rs/kode) built on public extensions |
+
+## Quick Composition Example
 
 ```rust
-use kpui::kit::{Button, DropdownSelect, IconButton, SearchInput, ShortcutBadge, Toast, ToastKind};
+use kpui::kit::{Button, DropdownSelect, SearchInput, SlotWriterExt, Toast, ToastKind};
 use kpui::prelude::*;
-
-fn build_toolbar(writer: &mut SlotWriter) {
-    let save = Button::new("Save");
-    let run = IconButton::new("play", "Run Project");
-    let badge = ShortcutBadge::new("Ctrl+S");
-    let search = SearchInput::new();
-    let theme_select = DropdownSelect::new(vec!["Dark".into(), "Light".into()]).with_selected(0);
-    let toast = Toast::new("Saved successfully")
-        .with_kind(ToastKind::Success)
-        .with_duration_ms(2500);
-
-    writer.container(NodeKey::from_str("toolbar"), StyleId::DEFAULT, |ui| {
-        save.emit(ui, NodeKey::from_str("btn/save"), StyleId::DEFAULT);
-        run.emit(ui, NodeKey::from_str("btn/run"), StyleId::DEFAULT);
-        badge.emit(ui, NodeKey::from_str("badge/save"), StyleId::DEFAULT);
-        search.emit(ui, NodeKey::from_str("input/search"), StyleId::DEFAULT);
-        theme_select.emit(ui, NodeKey::from_str("select/theme"), StyleId::DEFAULT);
-        toast.emit(ui, NodeKey::from_str("toast/saved"), StyleId::DEFAULT);
-    });
-}
 
 fn main() {
     let mut writer = SlotWriter::new();
-    build_toolbar(&mut writer);
+    let style = StyleId::DEFAULT;
+
+    let save = Button::new("Save");
+    let search = SearchInput::new();
+    let select = DropdownSelect::new(vec!["Dark".to_owned(), "Light".to_owned()]).with_selected(0);
+    let toast = Toast::new("Ready").with_kind(ToastKind::Info).with_duration_ms(2000);
+
+    writer.column(NodeKey::from_str("catalog/root"), style, |ui| {
+        ui.hstack(NodeKey::from_str("catalog/bar"), style, |ui| {
+            save.emit(ui, NodeKey::from_str("catalog/save"), style);
+            search.emit(ui, NodeKey::from_str("catalog/search"), style);
+            select.emit(ui, NodeKey::from_str("catalog/select"), style);
+        });
+        toast.emit(ui, NodeKey::from_str("catalog/toast"), style);
+    });
+
     assert!(writer.finish().is_ok());
 }
 ```
-
-## 2. Capture & Accessibility Safety
-
-- Disabling a `Button` mid-press (`set_disabled(true)`) cancels the active pointer capture immediately so releasing the mouse never fires a stale click.
-- `IconButton::new(icon, label)` requires a separate accessible label so screen readers and `KUI008` checks always know what the control does.
-- `TextInput` supports `InputFlags::SENSITIVE` to redact secrets from diagnostics and MCP inspection.
-
-## 3. Overlay Shells
-
-- `ModalShell::new(title, body)` pairs with `kpui_base::OverlayStack` for focus trapping and `Esc` dismissal.
-- `CommandPaletteShell::new()` provides a keyboard-first foundation for `Ctrl+Shift+P` palettes.
-- `Toast` supports `Info`, `Success`, `Warning`, and `Error` variants with optional `duration_ms` auto-dismiss (`0` stays until dismissed).
-
-Next: [Headless & Interaction](/en/components/headless-and-interaction/).

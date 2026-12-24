@@ -1,22 +1,20 @@
 <!-- @author kongweiguang -->
 # 无样式底座与交互
 
-`kpui_base` 提供了桌面 UI 中最容易写错、但与具体皮肤完全无关的交互原子。**`kpui_kit` 自身就是建立在 `kpui_base` 之上的**，你也可以用它零阻力构建品牌风格完全自定义的新控件。
+`kpui_base` 提供了桌面 UI 中最容易写错、但与具体皮肤完全无关的交互原子。**`kpui_kit` 全部 15 个控件都建立在 `kpui_base` 之上**，你也可以直接用它打造完全自定义外观的组件库。
 
-## 1. 语义原子（Atoms）
+## 1. 核心能力矩阵
 
-- **`ButtonBase` / `IconButton`、`CheckboxBase`、`ToggleBase`、`TabBase`、`MenuItemBase`、`SplitterBase`**
-- 统一管理指针捕获租约（`CaptureLease`）、按下/移出/松开判定（`PointerOutcome`）与禁用态取消逻辑；
-- 提供标准 `SemanticRole`、`AccessibleMeta` 与 `AccessibleStates`，天然对接 Windows UIA 无障碍树与无头 `KUI008` 校验。
+| 模块 | 主要类型 | 解决的问题 |
+| --- | --- | --- |
+| **语义原子（`atoms`）** | `ButtonBase`、`CheckboxBase`、`ToggleBase`、`TabBase`、`MenuItemBase`、`SplitterBase` | 指针捕获租约（`CaptureLease`）、按下/移出/松开判定、禁用取消与无障碍语义（`SemanticRole`） |
+| **焦点导航（`focus_nav`）** | `FocusNavigator`、`FocusGroup`、`FocusTrap`、`FocusTarget` | 方向键 / `Tab` 焦点遍历、模态弹窗焦点陷阱与关闭时焦点恢复 |
+| **和弦快捷键（`keymap`）** | `ChordKeymap`、`KeyStroke`、`KeyChord`、`KeyContextFlags`、`KeyContextPredicate` | 多键和弦（`Ctrl+K Ctrl+S`）、32 框架位 + 32 应用位上下文与中文 IME 避让 |
+| **浮层栈（`overlay`）** | `OverlayStack`、`DialogBase`、`PopoverBase`、`ContextMenuBase` | 堆叠顺序、`Esc` 逐层关闭、外部点击拦截与背景命中屏蔽 |
+| **锚点定位（`positioner`）** | `AnchoredPositioner`、`Placement`、`AnchorCollisionPolicy` | 右键菜单/下拉框靠近屏幕边缘时自动翻转或贴边 |
+| **拖拽协调（`drag_drop`）** | `DragDropCoordinator`、`DragKind`、`ExternalFileDrop` | 内部面板拖拽与系统外部文件拖入的统一提交/取消状态机 |
 
-## 2. 键盘焦点导航与焦点陷阱
-
-- **`FocusNavigator`**：按 `FocusDirection` 与 `FocusPolicy` 在 `FocusGroup` 之间移动焦点，避免 `KUI009` 不可达控件问题；
-- **`FocusTrap`**：在模态弹窗打开时把 `Tab` / `Shift+Tab` 锁在弹窗内部，关闭时自动恢复打开前的 `FocusTarget`。
-
-## 3. 和弦快捷键与输入法避让（`ChordKeymap`）
-
-支持类似 VS Code 的多键和弦快捷键（如 `Ctrl+K Ctrl+S`），并通过 `KeyContextFlags`（32 位框架标志 + 32 位应用自定义标志）精确控制生效上下文：
+## 2. 和弦快捷键与输入法避让
 
 ```rust
 use kpui::base::{KeyContextFlags, KeyContextPredicate};
@@ -34,12 +32,31 @@ fn main() {
 }
 ```
 
-> 使用 `KeyContextPredicate::when_not_composing(...)` 可以保证用户在打中文拼音时，按 `Enter` / `Space` / `Esc` 优先交给输入法候选框，而不会误触发全局快捷键。
+> `KeyContextPredicate::when_not_composing(...)` 保证打拼音时 `Enter` / `Space` / `Esc` 优先交给输入法候选框，绝不误触发快捷键。
 
-## 4. 浮层栈与智能定位（`OverlayStack` & `AnchoredPositioner`）
+## 3. 浮层栈与 `Esc` 逐层退栈
 
-- **`OverlayStack`**：集中管理 `Dialog`、`Popover`、`ContextMenu` 的层级堆叠、`Esc` 逐层关闭（`EscapeOutcome`）、外部点击拦截（`OutsidePressOutcome`）与背景命中屏蔽；
-- **`AnchoredPositioner`**：根据锚点矩形、弹窗尺寸与屏幕可用空间，配合 `AnchorCollisionPolicy` 自动翻转或贴边，避免右键菜单和下拉框跑出屏幕外；
-- **`DragDropCoordinator`**：统一处理内部面板拖拽与外部文件拖入（`ExternalFileDrop`），支持明确的取消原因与提交回调。
+```rust
+use kpui::base::{EscapeOutcome, KeyContextFlags, OverlayKind, OverlayStack};
+
+fn main() {
+    let mut stack = OverlayStack::new();
+    assert!(stack.push(OverlayKind::ContextMenu, None));
+    assert_eq!(stack.len(), 1);
+    assert!(matches!(
+        stack.handle_escape(KeyContextFlags::GLOBAL),
+        EscapeOutcome::Dismissed { .. }
+    ));
+    assert!(stack.is_empty());
+}
+```
+
+## 4. `OverlayStack` 与焦点陷阱联动
+
+模态弹窗打开时调用 `push_modal(trap, saved_focus)`：
+
+- `blocks_background_hit_testing()` 立即返回 `true`，阻断点击穿透到后方页面；
+- 按 `Esc` 关闭弹窗后，自动把焦点归还给 `saved_focus` 记录的触发按钮；
+- 配合 `kpui_base::AccessibleMeta` 直接对接 Windows UIA 无障碍树，轻松通过 `KUI008` 与 `KUI009` 检查。
 
 下一步：[分屏、树表与矢量画布](/components/dock-data-canvas/)。

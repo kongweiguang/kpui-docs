@@ -27,9 +27,10 @@ const SECTIONS = [
     icon: 'LayoutGrid',
     pages: [
       { slug: 'views-and-state', zh: '视图、事件与状态', en: 'Views, Events & State', icon: 'Activity' },
-      { slug: 'styling-and-themes', zh: '样式与主题系统', en: 'Styling & Themes', icon: 'Palette' },
+      { slug: 'styling-and-themes', zh: '样式、渐变与阴影主题', en: 'Styling, Gradients & Themes', icon: 'Palette' },
       { slug: 'layout-and-lists', zh: '布局与虚拟列表', en: 'Layout & Virtual Lists', icon: 'LayoutGrid' },
       { slug: 'text-input-and-ime', zh: '文本排版与中文输入法', en: 'Text Layout & IME', icon: 'Type' },
+      { slug: 'windows-and-platform', zh: '多窗口、标题栏与系统集成', en: 'Multi-Window & Platform', icon: 'AppWindow' },
     ],
   },
   {
@@ -38,7 +39,11 @@ const SECTIONS = [
     en: 'Components & Extensions',
     icon: 'Puzzle',
     pages: [
-      { slug: 'kit-controls', zh: '内置桌面控件', en: 'Built-in Controls', icon: 'Blocks' },
+      { slug: 'kit-controls', zh: '组件总览', en: 'Component Catalog', icon: 'Blocks' },
+      { slug: 'buttons-and-selection', zh: '按钮与选择控件', en: 'Buttons & Selection', icon: 'MousePointerClick' },
+      { slug: 'inputs-and-forms', zh: '输入框与表单控件', en: 'Inputs & Forms', icon: 'TextCursorInput' },
+      { slug: 'overlays-and-feedback', zh: '菜单、弹窗与提示反馈', en: 'Overlays & Feedback', icon: 'MessageSquare' },
+      { slug: 'layout-controls', zh: '分割条、滚动条与图标光标', en: 'Splitters, Scrollbars & Icons', icon: 'SlidersHorizontal' },
       { slug: 'headless-and-interaction', zh: '无样式底座与交互', en: 'Headless & Interaction', icon: 'Keyboard' },
       { slug: 'dock-data-canvas', zh: '分屏、树表与矢量画布', en: 'Dock, Data & Canvas', icon: 'PanelLeft' },
       { slug: 'extensibility-and-plugins', zh: '自定义扩展与插件沙箱', en: 'Extensions & Plugins', icon: 'ShieldCheck' },
@@ -104,7 +109,7 @@ function parseSource(raw) {
     if (!t || t.startsWith('#') || t.startsWith(':::') || t.startsWith('```') || t.startsWith('|') || t.startsWith('-') || t.startsWith('>') || t.startsWith('<!--')) {
       continue
     }
-    description = stripMd(t).slice(0, 140)
+    description = stripMd(t)
     break
   }
   return { title, description: description || title, body: bodyLines.join('\n').trimStart() }
@@ -224,8 +229,8 @@ icon: BookOpen
   />
   <Card
     icon={<Puzzle className="size-4 text-emerald-400" />}
-    title="组件与扩展"
-    description="直接使用内置桌面控件、无样式交互底座、分屏树表画布与安全插件。"
+    title="组件与扩展目录"
+    description="15 个内置桌面控件（按钮/选择/输入/弹窗/分割条）、12 种系统光标、无样式底座与分屏树表画布。"
     href="/components/kit-controls/"
   />
   <Card
@@ -237,21 +242,21 @@ icon: BookOpen
 </Cards>
 
 <Callout type="info" title="为什么选择 KPUI？">
-  直接面向原生 **Direct3D 11 + DirectComposition**（并内置纯 CPU 光栅后端），核心零 \`wgpu\` / \`naga\` / \`winit\` / \`tokio\` / \`serde\`。示例可执行文件剥离后约 **260 KB**，10,000 节点温态交互零堆分配、\`p95 = 0.2 us\`。
+  直接面向原生 **Direct3D 11 + DirectComposition**（并内置纯 CPU 光栅后端），核心零 \`wgpu\` / \`naga\` / \`winit\` / \`tokio\` / \`serde\`。示例可执行文件剥离后约 **260 KB**，10,000 节点峰值堆降至 **1.40 MiB**，温态交互零堆分配、\`p95 = 0.2 us\`。
 </Callout>
 
 <Cards>
   <Card
-    icon={<Rocket className="size-4" />}
-    title="快速跑通计数器应用"
-    description="克隆仓库运行 hello_counter，或在你的 Cargo 项目中直接引入。"
-    href="/start/quickstart/"
+    icon={<Blocks className="size-4" />}
+    title="声明式布局与内置控件"
+    description="SlotWriterExt（column / hstack / label / button）、渐变与 9-slice 阴影，外加全部 15 个 kpui_kit 控件。"
+    href="/components/buttons-and-selection/"
   />
   <Card
-    icon={<Blocks className="size-4" />}
-    title="开箱即用的桌面控件"
-    description="Button、TextInput、SearchInput、DropdownSelect、Menu、Modal 与 Toast。"
-    href="/components/kit-controls/"
+    icon={<AppWindow className="size-4" />}
+    title="多窗口与原生系统集成"
+    description="DesktopRuntime 多窗口管理、八阶段关闭协议、无边框标题栏、UTF-16 剪贴板与实时中文 IME。"
+    href="/ui/windows-and-platform/"
   />
   <Card
     icon={<PanelLeft className="size-4" />}
@@ -260,10 +265,10 @@ icon: BookOpen
     href="/components/dock-data-canvas/"
   />
   <Card
-    icon={<Bot className="size-4" />}
-    title="安装 KPUI Agent Skill"
-    description="搭配 skills/kpui/SKILL.md 与 kpui_mcp，让 AI 写完界面直接自检。"
-    href="/start/ai-workflow/"
+    icon={<SlidersHorizontal className="size-4" />}
+    title="分割条、滚动条与图标光标"
+    description="Splitter、Scrollbar、12 种 CursorIcon 系统光标，以及 IconButton 图标字体与矢量/纹理方案说明。"
+    href="/components/layout-controls/"
   />
 </Cards>
 `
@@ -290,8 +295,8 @@ icon: BookOpen
   />
   <Card
     icon={<Puzzle className="size-4 text-emerald-400" />}
-    title="Components & Extensions"
-    description="Built-in desktop controls, headless behaviors, dock/data/canvas families, and sandboxed plugins."
+    title="Component Catalog"
+    description="15 built-in desktop controls, 12 system cursors, headless interaction atoms, and dock/data/canvas families."
     href="/en/components/kit-controls/"
   />
   <Card
@@ -303,21 +308,21 @@ icon: BookOpen
 </Cards>
 
 <Callout type="info" title="Why KPUI?">
-  Built directly on native **Direct3D 11 + DirectComposition** (plus a built-in CPU rasterizer) with zero \`wgpu\`, \`naga\`, \`winit\`, \`tokio\`, or \`serde\` in the core. The stripped benchmark binary measures ~**260 KB** with zero warm allocations and \`p95 = 0.2 us\` beside 10,000 nodes.
+  Built directly on native **Direct3D 11 + DirectComposition** (plus a built-in CPU rasterizer) with zero \`wgpu\`, \`naga\`, \`winit\`, \`tokio\`, or \`serde\` in the core. The stripped benchmark binary measures ~**260 KB**, 10k-node heap is down to **1.40 MiB**, with zero warm allocations and \`p95 = 0.2 us\`.
 </Callout>
 
 <Cards>
   <Card
-    icon={<Rocket className="size-4" />}
-    title="Run hello_counter"
-    description="Clone and launch your first headless or native Windows app in seconds."
-    href="/en/start/quickstart/"
+    icon={<Blocks className="size-4" />}
+    title="Declarative UI & Kit Controls"
+    description="SlotWriterExt (column / hstack / label / button), gradients, 9-slice shadows, and all 15 kpui_kit controls."
+    href="/en/components/buttons-and-selection/"
   />
   <Card
-    icon={<Blocks className="size-4" />}
-    title="Built-in Desktop Controls"
-    description="Button, TextInput, SearchInput, DropdownSelect, Menu, Modal, and Toast."
-    href="/en/components/kit-controls/"
+    icon={<AppWindow className="size-4" />}
+    title="Multi-Window & Platform"
+    description="DesktopRuntime multi-window lifecycle, 8-stage close protocol, custom titlebars, UTF-16 clipboard, and live IMM32."
+    href="/en/ui/windows-and-platform/"
   />
   <Card
     icon={<PanelLeft className="size-4" />}
@@ -326,10 +331,10 @@ icon: BookOpen
     href="/en/components/dock-data-canvas/"
   />
   <Card
-    icon={<Bot className="size-4" />}
-    title="Install the KPUI Agent Skill"
-    description="Pair skills/kpui/SKILL.md with kpui_mcp for closed-loop UI authoring."
-    href="/en/start/ai-workflow/"
+    icon={<SlidersHorizontal className="size-4" />}
+    title="Splitters, Scrollbars & Icons"
+    description="Splitter, Scrollbar, 12 CursorIcon shapes, plus honest status for icon fonts, vector icons, and assets."
+    href="/en/components/layout-controls/"
   />
 </Cards>
 `

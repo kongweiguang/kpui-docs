@@ -283,16 +283,16 @@ fn main() {
 **Host-owned validation rule**: Plugins only send raw bytes over `PluginTransport` (`send`, `try_receive`, `shutdown`). Never invent a custom validator trait replacing `kpui::ext::validate_spec_chunk`.
 
 Little-endian wire format (`40 + node_count * 32 + action_count * 16 + string_bytes`, exact byte length enforced):
-- **40 B `SpecChunkHeader`**: `magic` (`KPSP`), `version` (`1`), `flags` (`0` for standard full snapshot under default `CapabilityPolicy::new()`, where `allowed_flags == 0`; `SPEC_FLAG_DELTA_PATCH` when enabled), `plugin_generation`, `node_count` (`<= 4,096`), `base_revision`, `new_revision` (strictly `> base_revision`), `string_bytes`, `action_count`, `reserved` (`0`).
+- **40 B `SpecChunkHeader`**: `magic` (`KPSP`), `version` (`1`), `flags` (`SPEC_FLAG_FULL_SNAPSHOT == 0x0001`; all other bits must be `0` in v1), `plugin_generation`, `node_count` (`<= 4,096`), `base_revision`, `new_revision` (strictly `> base_revision`), `string_bytes`, `action_count`, `reserved` (`0`).
 - **`N × 32 B SpecNodeRecordV1`**: forward single-parent rooted tree (root `parent_index == u32::MAX`), computed depth `<= 16`, unique sibling `NodeKey`, allowlisted `SpecPrimKind`.
-- **`A × 16 B SpecActionRecordV1`**: local action records checked against `action_count`.
+- **`A × 16 B SpecActionRecordV1`**: local action records checked against `action_count` and `CapabilityPolicy::allowed_action_kinds_mask()`.
 - **UTF-8 string pool**: slice boundaries validated on UTF-8 char boundaries. Any failure returns `SpecValidationError` (`KUI024`) while preserving the last valid frame.
 
 ```rust
 use kpui::ext::{
-    CapabilityPolicy, PluginSession, PluginTransport, ReceiveStatus, SPEC_CHUNK_MAGIC,
-    SPEC_CHUNK_VERSION, SpecActionRecordV1, SpecChunkHeader, SpecNodeRecordV1, SpecPrimKind,
-    SpecValidationError, TransportError, encode_spec_chunk_v1, validate_spec_chunk,
+    CapabilityPolicy, PluginSession, PluginTransport, ReceiveStatus, SpecActionRecordV1,
+    SpecChunkHeader, SpecNodeRecordV1, SpecPrimKind, SpecValidationError, TransportError,
+    encode_spec_chunk_v1, validate_spec_chunk,
 };
 use kpui::prelude::*;
 
@@ -322,23 +322,12 @@ impl PluginTransport for MemTransport {
 }
 
 fn main() -> Result<(), SpecValidationError> {
-    let root = SpecNodeRecordV1::root_container(NodeKey::from_str("ext/root"));
-    let btn = SpecNodeRecordV1::child(NodeKey::from_str("ext/btn"), 0, SpecPrimKind::Button)
+    let root = SpecNodeRecordV1::root_container(NodeKey::from_str("ext/root").0);
+    let btn = SpecNodeRecordV1::child(NodeKey::from_str("ext/btn").0, 0, SpecPrimKind::Button)
         .with_text_slice(0, 2)
         .with_action_slot(0);
-    let act = SpecActionRecordV1::new(1, 99);
-    let hdr = SpecChunkHeader {
-        magic: SPEC_CHUNK_MAGIC,
-        version: SPEC_CHUNK_VERSION,
-        flags: 0,
-        plugin_generation: 1,
-        node_count: 2,
-        base_revision: Revision(0),
-        new_revision: Revision(1),
-        string_bytes: 2,
-        action_count: 1,
-        reserved: 0,
-    };
+    let act = SpecActionRecordV1::new(1, 2, 0);
+    let hdr = SpecChunkHeader::full_snapshot(1, 2, 0, 1, 2, 1);
     let bytes = encode_spec_chunk_v1(&hdr, &[root, btn], &[act], b"OK");
 
     let mut transport = MemTransport::default();
@@ -347,7 +336,8 @@ fn main() -> Result<(), SpecValidationError> {
     let _ = transport.try_receive(&mut recv);
 
     let session = PluginSession::new(1, Revision(0));
-    let validated = validate_spec_chunk(&recv, &session, &CapabilityPolicy::new())?;
+    let policy = CapabilityPolicy::new().with_allowed_action_kinds_mask(1 << 2);
+    let validated = validate_spec_chunk(&recv, &session, &policy)?;
     assert_eq!(validated.nodes().len(), 2);
     assert_eq!(validated.actions().len(), 1);
     assert_eq!(validated.string_pool(), "OK");

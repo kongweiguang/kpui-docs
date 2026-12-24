@@ -16,7 +16,7 @@ Official progressive-disclosure guide for **KPUI** (`kpui-rs/kpui`), a lightweig
 
 ## Baseline & Dependency Setup
 
-- **Compatible `kpui` commit**: `d1824dfc6d93624438987c063f5ccc64c026aac2`
+- **Compatible `kpui` commit**: `3c67aa9208f86394ca66d4d6cd8ca2c0c78e4b45`
 - **Toolchain & License**: Rust Edition `2024`, MSRV `1.95`, `Apache-2.0`
 - **Workspace**: 28 packages (24 libraries + 2 CLI tools `kpui_bench`, `kpui_mcp` + 2 examples `hello_counter`, `stress_10k_240hz`)
 - **Default `kpui` features**: `default = ["desktop", "gpu", "text-native", "kit"]`
@@ -26,7 +26,7 @@ While `publish = false`, depend on a pinned Git `rev` or local `path`:
 
 ```toml
 [dependencies]
-kpui = { git = "https://github.com/kpui-rs/kpui", rev = "d1824dfc6d93624438987c063f5ccc64c026aac2" }
+kpui = { git = "https://github.com/kpui-rs/kpui", rev = "3c67aa9208f86394ca66d4d6cd8ca2c0c78e4b45" }
 # Or sibling checkout:
 # kpui = { path = "../kpui/crates/kpui" }
 # Opt-in widget families / headless backends:
@@ -45,7 +45,8 @@ kpui = { git = "https://github.com/kpui-rs/kpui", rev = "d1824dfc6d93624438987c0
 ## Non-Negotiable Rules
 
 - **Never invent APIs.** Confirm every type, method, and feature gate in `references/` or the actual `kpui` source.
-- **Monomorphic `SlotWriter` emission only.** Zero `'a` lifetimes on application-facing slots/actions/view outputs, zero deeply nested generic return types, and zero per-row `Box<dyn Fn>` closures.
+- **Monomorphic `SlotWriter` emission only.** Zero `'a` lifetimes on application-facing slots/actions/view outputs, zero deeply nested generic return types, and zero per-row `Box<dyn Fn>` closures. With feature `kit`, `kpui::kit::SlotWriterExt` provides thin `column`, `hstack`, `label`, and `button` helpers.
+- **Multi-window & styling helpers.** `DesktopRuntime` manages `WindowRole::Primary / Auxiliary` windows with the 8-stage `WindowCloseState` protocol; `LayoutStyle` supports `JustifyContent` / `AlignItems`; `PaintStyle` supports `with_vertical_gradient(top, bottom)` and 6-level semantic `Elevation` (256 KiB 9-slice shadow cache). Note that core does not bundle an SVG icon library—use `CursorIcon` (12 system cursors), `IconButton::new(icon, label)` (icon fonts/glyphs), `AssetId`, `CanvasPath`, or `ExternalSurface`.
 - **Stable parent-local identities.** Use `NodeKey::from_str("parent/child")` or `key.child(n)` for static siblings, and `RowKey::new(id)` (`NonZeroU64`) with `ui.row(row_key, ...)` for dynamic lists—never screen indices. Duplicate sibling keys fail transactionally and emit `KUI001`.
 - **Closure-free typed events.** Register pure decoder function pointers once with `setup.route(decode_fn)` (or `registry.route(domain.mailbox(), decode_fn)`) and attach payloads via `writer.on_click(route.bind(payload))`.
 - **Explicit transactional state.** Wrap ordinary `Clone` state in `ValueState<T>` or implement `StoreState` (`checkpoint`, `rollback`, `reconstruct`). Mutate state only inside `Phase::Reduce` and declare fine-grained changes with `tx.changed(TopicId(n))`.

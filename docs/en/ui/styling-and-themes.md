@@ -1,14 +1,11 @@
 <!-- @author kongweiguang -->
-# Styling & Themes
+# Styling, Gradients & Themes
 
-KPUI splits styling into two clean layers for minimal memory overhead and instant theme switching:
-
-- **`kpui_style`**: zero-dependency flyweight `StyleTable`, semantic `Palette`, `ColorVal`, `LayoutStyle`, `PaintStyle`, and `VariantSet`.
-- **`kpui_kit`**: ready-to-use `ThemeTokens::dark()` / `light()` and VS Code JSONC theme parsing (`parse_vscode_theme`).
+KPUI pairs the zero-dependency **`kpui_style`** layer (flyweight `StyleTable`, live `Palette`, vertical gradients, 6-level semantic `Elevation` shadows, and `VariantSet` overrides) with **`kpui_kit`** (`ThemeTokens` and VS Code JSONC theme loading).
 
 ## 1. Flyweight `StyleTable`
 
-Instead of storing full style structs on every node, `StyleTable` deduplicates canonical entries and each `Slot` keeps only a 4-byte `StyleId`:
+Canonical `StyleEntry` definitions are deduplicated inside `StyleTable`; every `Slot` keeps only a 4-byte `StyleId`.
 
 ```rust
 use kpui::prelude::*;
@@ -19,9 +16,9 @@ fn main() -> Result<(), kpui::style::StyleError> {
 
     let surface_bg = ColorVal::token(ThemeTokenId::SURFACE);
     let resolved = surface_bg.resolve(&palette)?;
-
     assert!(resolved.alpha() > 0);
     assert_eq!(styles.len(), 1); // Includes StyleId::DEFAULT
+
     let entry = StyleEntry::new();
     let id = styles.intern(entry.clone())?;
     let same_id = styles.intern(entry)?;
@@ -30,38 +27,77 @@ fn main() -> Result<(), kpui::style::StyleError> {
 }
 ```
 
-Referencing `ColorVal::token(...)` lets theme switches update `Palette` slots and trigger only `PAINT`—never an unnecessary layout pass.
+## 2. `PaintStyle`: Gradients, Borders, Radii & Opacity
 
-## 2. Semantic `ThemeTokens`
+| Builder | Argument | Purpose |
+| --- | --- | --- |
+| `.with_background(color)` | `ColorVal` | Solid fill (sets top and bottom color channels) |
+| `.with_vertical_gradient(top, bottom)` | `ColorVal, ColorVal` | Two-stop vertical linear gradient (zero extra shader cost) |
+| `.with_foreground(color)` | `ColorVal` | Text / foreground color |
+| `.with_border_color(color)` | `ColorVal` | Border color |
+| `.with_border_widths(edges)` | `Edges<Px>` | Per-edge border widths |
+| `.with_corner_radii(corners)` | `Corners<Px>` | Per-corner radii |
+| `.with_font_size(px)` | `Px` | Logical font size (default `14.0`) |
+| `.with_opacity(alpha)` | `f32` | Node opacity (`0.0..=1.0`) |
+| `.with_elevation(level)` | `Elevation` | Theme-managed semantic shadow depth |
 
-Customize dark or light themes with chainable `with_*` builders:
+## 3. Semantic Elevation & 9-Slice Shadow Cache (`Elevation` & `ShadowSpec`)
+
+The render layer ships a **256 KiB 9-slice Gaussian shadow mask cache** addressed by six semantic elevation levels:
+
+| Level | Intended surface |
+| --- | --- |
+| `Elevation::Flat` | No shadow (default) |
+| `Elevation::Low` | Buttons and cards |
+| `Elevation::Medium` | Panels and dropdown menus |
+| `Elevation::High` | Tooltips and transient surfaces |
+| `Elevation::Overlay` | Large overlay containers |
+| `Elevation::Modal` | Modal dialogs (highest layer) |
+
+```rust
+use kpui::kit::Elevation;
+use kpui::prelude::*;
+
+fn main() -> Result<(), kpui::style::StyleError> {
+    let mut styles = StyleTable::new();
+    let card = PaintStyle::new()
+        .with_vertical_gradient(
+            ColorVal::token(ThemeTokenId::SURFACE),
+            ColorVal::token(ThemeTokenId::BACKGROUND),
+        )
+        .with_border_color(ColorVal::token(ThemeTokenId::BORDER))
+        .with_border_widths(Edges::all(Px(1.0)))
+        .with_corner_radii(Corners::all(Px(12.0)))
+        .with_elevation(Elevation::Medium)
+        .with_opacity(0.98);
+
+    let _id = styles.intern(StyleEntry::new().with_paint(card))?;
+    Ok(())
+}
+```
+
+## 4. Semantic `ThemeTokens`
 
 ```rust
 use kpui::prelude::*;
 
 fn main() {
+    let bg = Color::from_rgba8_unpremultiplied(10, 11, 13, 255);
     let custom = ThemeTokens::dark()
-        .with_background(Color::from_rgba8_unpremultiplied(10, 11, 13, 255))
+        .with_background(bg)
         .with_surface(Color::from_rgba8_unpremultiplied(17, 19, 24, 255))
         .with_accent(Color::from_rgba8_unpremultiplied(96, 165, 250, 255))
         .with_radius_md(Px(8.0));
 
     let palette = custom.to_palette();
-    assert_eq!(
-        custom.background(),
-        Color::from_rgba8_unpremultiplied(10, 11, 13, 255)
-    );
+    assert_eq!(custom.background(), bg);
     assert!(palette.get(ThemeTokenId::ACCENT).is_some());
 }
 ```
 
-## 3. Interaction Variants (`VariantSet`)
+## 5. Interaction Variants & VS Code JSONC Themes
 
-Hover, pressed, disabled, and selected states apply `PaintOverride` entries via `VariantSet` without re-emitting the subtree. `StyleTable::classify_state_transition` computes the minimal `DirtyFlags`.
-
-## 4. Importing VS Code JSONC Themes
-
-`kpui_kit::parse_vscode_theme` parses `.json` / `.jsonc` themes (including comments, trailing commas, and syntax scopes) and returns structured warnings alongside the theme:
+Apply hover/pressed/disabled/selected overrides with `VariantSet::new().with_rule(mask, paint_override)` without re-emitting subtrees, or load VS Code `.jsonc` themes with `parse_vscode_theme`:
 
 ```rust
 use kpui::kit::parse_vscode_theme;

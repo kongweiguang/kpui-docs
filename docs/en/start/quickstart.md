@@ -1,7 +1,7 @@
 <!-- @author kongweiguang -->
 # Quickstart
 
-Get a local environment running, launch the built-in examples, and build your first interactive native app in a few minutes.
+Set up your environment, run the built-in examples, and build a styled interactive counter app with `SlotWriterExt`, semantic `Elevation` shadows, and typed `Route` bindings.
 
 ## Prerequisites
 
@@ -12,36 +12,36 @@ Get a local environment running, launch the built-in examples, and build your fi
 
 ## 1. Clone and Run the Examples
 
-Examples in the KPUI workspace are standalone member packages—always run them with `-p <name>`:
+Examples are standalone workspace member packages—always run them with `-p <name>`:
 
 ```powershell
 git clone https://github.com/kpui-rs/kpui.git
 cd kpui
 
-# Run the headless counter example (all platforms)
+# Headless counter (all platforms)
 cargo run -p hello_counter
 
-# Open a real native desktop window on Windows
+# Native desktop window on Windows
 cargo run -p hello_counter -- --desktop
 
-# Run the 10,000-node stress fixture
+# 10,000-node stress fixture
 cargo run -p stress_10k_240hz
 
-# Run workspace tests
+# Full workspace tests
 cargo test --workspace
 ```
 
 ## 2. Add KPUI to Your Project
 
 ::: info Pre-release dependency note
-While `publish = false` (before crates.io release), depend on a **pinned Git commit `rev`** or a local sibling `path`.
+While `publish = false` (before crates.io release), depend on a **pinned Git commit `rev`** or local sibling `path`.
 :::
 
 ### Via Git
 
 ```toml
 [dependencies]
-kpui = { git = "https://github.com/kpui-rs/kpui.git", rev = "d1824dfc6d93624438987c063f5ccc64c026aac2", default-features = false, features = [
+kpui = { git = "https://github.com/kpui-rs/kpui.git", rev = "3c67aa9208f86394ca66d4d6cd8ca2c0c78e4b45", default-features = false, features = [
     "desktop",
     "gpu",
     "text-native",
@@ -49,7 +49,7 @@ kpui = { git = "https://github.com/kpui-rs/kpui.git", rev = "d1824dfc6d936244389
 ] }
 
 [dev-dependencies]
-kpui_test = { git = "https://github.com/kpui-rs/kpui.git", rev = "d1824dfc6d93624438987c063f5ccc64c026aac2" }
+kpui_test = { git = "https://github.com/kpui-rs/kpui.git", rev = "3c67aa9208f86394ca66d4d6cd8ca2c0c78e4b45" }
 ```
 
 ### Via Local Path
@@ -66,24 +66,32 @@ kpui = { path = "../kpui/crates/kpui", default-features = false, features = [
 
 Opt into `"dock"`, `"data"`, or `"canvas"` whenever you need split panes, virtual trees/tables, or a retained 2D vector canvas—unselected families add zero compile time and zero binary bytes.
 
-## 3. Build Your First Interactive Counter
+## 3. Build Your First Styled Counter
 
-This snippet implements `Application`, registers a typed `Route`, emits UI with `SlotWriter`, and drives updates through `AppRuntime`:
+This example uses **`SlotWriterExt` (`column` / `hstack` / `button`)**, **`StyleTable` with rounded corners & `Elevation::Low`**, typed **`Route`**, and **`AppRuntime`**:
 
 ```rust
+use kpui::kit::{AlignItems, Elevation, JustifyContent, SlotWriterExt};
 use kpui::prelude::*;
 
 const KEY_ROOT: NodeKey = NodeKey::from_str("counter/root");
+const KEY_ROW: NodeKey = NodeKey::from_str("counter/row");
 const KEY_VALUE: NodeKey = NodeKey::from_str("counter/value");
-const KEY_INCREMENT: NodeKey = NodeKey::from_str("counter/increment");
+const KEY_INC: NodeKey = NodeKey::from_str("counter/increment");
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 struct CounterApp;
+
+struct CounterRoutes {
+    increment: Route<i64>,
+    card_style: StyleId,
+    button_style: StyleId,
+}
 
 impl Application for CounterApp {
     type State = ValueState<i64>;
     type Message = i64;
-    type Routes = Route<i64>;
+    type Routes = CounterRoutes;
 
     fn initial_state(&self) -> Self::State {
         ValueState(0)
@@ -93,21 +101,65 @@ impl Application for CounterApp {
         &mut self,
         setup: &mut AppSetup<'_, Self::State, Self::Message>,
     ) -> Result<Self::Routes, kpui::kernel::RegisterError> {
-        setup.route(identity_delta)
+        let increment = setup.route(identity_delta)?;
+        let card_style = setup
+            .intern_style(
+                StyleEntry::new()
+                    .with_layout(
+                        LayoutStyle::new()
+                            .with_display(DisplayMode::FlexCol)
+                            .with_padding(Edges::all(Px(16.0)))
+                            .with_gap(Px(12.0))
+                            .with_align_items(AlignItems::Start),
+                    )
+                    .with_paint(
+                        PaintStyle::new()
+                            .with_background(ColorVal::token(ThemeTokenId::SURFACE))
+                            .with_corner_radii(Corners::all(Px(12.0)))
+                            .with_elevation(Elevation::Low),
+                    ),
+            )
+            .unwrap_or(StyleId::DEFAULT);
+        let button_style = setup
+            .intern_style(
+                StyleEntry::new()
+                    .with_layout(
+                        LayoutStyle::new()
+                            .with_padding(Edges::all(Px(10.0)))
+                            .with_justify_content(JustifyContent::Center),
+                    )
+                    .with_paint(
+                        PaintStyle::new()
+                            .with_background(ColorVal::token(ThemeTokenId::PRIMARY))
+                            .with_corner_radii(Corners::all(Px(8.0))),
+                    ),
+            )
+            .unwrap_or(StyleId::DEFAULT);
+        Ok(CounterRoutes {
+            increment,
+            card_style,
+            button_style,
+        })
     }
 
     fn emit(
         &self,
         state: &Self::State,
-        route: &Self::Routes,
+        routes: &Self::Routes,
         _scope: ScopeId,
         writer: &mut SlotWriter,
     ) {
-        writer.begin_container(KEY_ROOT, StyleId::DEFAULT);
-        writer.text_fmt(KEY_VALUE, format_args!("Count: {}", state.0));
-        writer.text_static(KEY_INCREMENT, StyleId::DEFAULT, "Increment");
-        writer.on_click(route.bind(1));
-        writer.end();
+        writer.column(KEY_ROOT, routes.card_style, |ui| {
+            ui.text_fmt(KEY_VALUE, format_args!("Count: {}", state.0));
+            ui.hstack(KEY_ROW, StyleId::DEFAULT, |ui| {
+                ui.button(
+                    KEY_INC,
+                    routes.button_style,
+                    "Increment",
+                    routes.increment.bind(1),
+                );
+            });
+        });
     }
 
     fn reducer() -> Reducer<Self::State, Self::Message> {
@@ -129,7 +181,7 @@ fn reduce_counter(
     Ok(())
 }
 
-fn main() -> Result<(), RuntimeError> {
+fn main() -> Result<(), Box<dyn core::error::Error>> {
     let mut runtime = AppRuntime::new(CounterApp, HeadlessHost::default())?;
     runtime.set_palette(ThemeTokens::dark().to_palette());
     let _scope = runtime.create_scope()?;
@@ -139,14 +191,14 @@ fn main() -> Result<(), RuntimeError> {
 }
 ```
 
-To open a native Windows window, swap `HeadlessHost::default()` for `kpui::host::windows::WindowsRuntimeHost::new(config)?`—see `examples/hello_counter/src/main.rs` for the complete runnable app.
+To open a native Windows window, replace `HeadlessHost::default()` with `kpui::host::windows::WindowsRuntimeHost::new(config)?`—see `examples/hello_counter/src/main.rs` for the full desktop loop.
 
 ::: tip Coding convention
-Library and example code avoids `.unwrap()`, `.expect()`, `todo!()`, `dbg!()`, and library-internal `println!()`. Prefer `?`, `Option`, and `Result` so UI transactions roll back cleanly instead of panicking.
+Library and example code avoids `.unwrap()`, `.expect()`, `todo!()`, `dbg!()`, and library-internal `println!()`. Propagate errors with `?`, `Option`, and `Result` so UI transactions roll back cleanly instead of panicking.
 :::
 
 ## Next Steps
 
-- [Core Concepts](/en/start/concepts/): stable keys, closure-free routes, and the phase scheduler
-- [Built-in Controls](/en/components/kit-controls/): buttons, inputs, menus, modals, and toasts
-- [AI Workflow](/en/start/ai-workflow/): Agent Skill (`SKILL.md`) and live MCP inspection
+- [Component Catalog](/en/components/kit-controls/): browse all 15 built-in controls and 12 system cursors
+- [Styling, Gradients & Themes](/en/ui/styling-and-themes/): vertical gradients, 6-level `Elevation`, and VS Code JSONC themes
+- [Multi-Window & Platform](/en/ui/windows-and-platform/): `DesktopRuntime` and custom frameless titlebars
